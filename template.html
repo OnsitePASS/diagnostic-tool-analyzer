@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src https://vpic.nhtsa.dot.gov; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Diagnostic Tool Analyzer (DTA)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314212e'/%3E%3Cpath d='M6 46h9l4-3 5 3h3l5-34 5 34h3l5-6 4 6h9' fill='none' stroke='%232f8fff' stroke-width='4.5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='12' r='4' fill='%23ffb020'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#17202a;--mut:#5d6b78;--line:#d6dde4;--bg:#f3f5f7;--card:#fff;--acc:#0b5cad;--acc2:#2f8fff;--warn:#a15c00;--err:#b42318;--ok:#0f7b3f;
+--pw:rgba(220,60,40,.07);--ex:rgba(120,120,120,.08);--in:rgba(30,120,220,.08);--co:rgba(30,150,70,.08)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#14212e;color:#fff}
+header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+header h1 small{display:block;font-size:11px;font-weight:400;color:#a9b8c6}
+header .sp{flex:1}
+button,select,input{font:inherit}
+button{border:1px solid #b9c4ce;background:#fff;color:var(--ink);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover{background:#eef3f8}
+button:disabled{opacity:.5;cursor:default}
+header button,header select{background:#22374b;color:#fff;border:1px solid #3b536a;border-radius:6px;padding:6px 10px}
+header button:hover{background:#2d4760}
+header button.pri{background:var(--acc2);border-color:var(--acc2)}
+header label.u{display:flex;gap:2px;background:#22374b;border:1px solid #3b536a;border-radius:6px;padding:2px}
+header label.u span{padding:4px 8px;border-radius:4px;cursor:pointer;font-size:13px;color:#cfd9e2}
+header label.u span.on{background:var(--acc2);color:#fff}
+main{max-width:1500px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);gap:14px}
+main>section,main>aside{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);display:flex;align-items:center;gap:8px}
+.card h2 .sp{flex:1}
+.tag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:#fff4d6;color:#8a5a00;border:1px solid #f1dc9c}
+.tag.ex{background:#ede4ff;color:#5b21b6;border-color:#d8c8fb}
+#drop{border:2px dashed #9fb2c4;border-radius:10px;padding:18px 12px;text-align:center;color:var(--mut);background:#fafcfe;cursor:pointer}
+#drop.over{border-color:var(--acc2);background:#eaf3ff;color:var(--acc)}
+#drop b{color:var(--ink)}
+.files{margin-top:8px}
+.file{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;margin-top:5px;cursor:pointer;font-size:13px}
+.file.on{border-color:var(--acc2);background:#eef5ff}
+.file .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file button{padding:0 6px;font-size:12px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px}
+.kv div:nth-child(odd){color:var(--mut)}
+.kv div:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.kv .h{grid-column:1/-1;color:var(--ink)!important;font-weight:650;margin-top:6px;border-bottom:1px solid var(--line);text-align:left!important}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row label{font-size:13px;color:var(--mut)}
+.row input[type=number]{width:80px;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.row input[type=range]{flex:1;min-width:120px}
+.row select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.note{font-size:12px;color:var(--mut);background:#f6f8fa;border-left:3px solid #9fb2c4;padding:6px 9px;border-radius:4px;margin:8px 0}
+.note.warn{border-left-color:#e0a100;background:#fffaf0;color:#6b4b00}
+.plot,.ig-plot{position:relative;width:100%;user-select:none}
+.plot canvas,.ig-plot canvas{display:block;width:100%;cursor:crosshair}
+.tip{position:absolute;pointer-events:none;background:rgba(20,33,46,.92);color:#fff;font-size:12px;padding:5px 8px;border-radius:6px;white-space:pre;display:none;z-index:3;font-variant-numeric:tabular-nums}
+.hint{font-size:11.5px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid #e6eaee;padding:4px 6px;text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:600;background:#f7f9fb;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:#eaf3ff}
+tbody tr{cursor:pointer}
+.tablewrap{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px;border-radius:2px}
+#empty{padding:50px 20px;text-align:center;color:var(--mut)}
+#err{display:none}
+header .hgrp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ---- shared capture bar + VIN field (v2.2.1) ---- */
+.capbar{max-width:1500px;margin:0 auto;padding:8px 14px 0}
+.capbar .cb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.capbar .cb-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.capbar .cb-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.capbar .cb-none{font-size:13px;color:var(--mut)}
+.capbar .cb-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.capbar .cb-chip.on{border-color:var(--acc);box-shadow:0 0 0 2px #cfe3f8;background:#eef6ff}
+.capbar .cb-chip button{border:0;background:transparent;cursor:pointer;padding:5px 8px;font-size:13px;color:var(--ink)}
+.capbar .cb-chip .cb-sel{max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.capbar .cb-chip .cb-sel b{display:inline-block;min-width:16px;text-align:center;background:var(--acc);color:#fff;border-radius:9px;font-size:11px;padding:0 4px;margin-right:3px}
+.capbar .cb-fn{color:var(--mut);font-size:11px}
+.capbar .cb-chip .cb-ren,.capbar .cb-chip .cb-x{padding:5px 6px;color:var(--mut)}
+.capbar .cb-chip .cb-ren:hover{color:var(--acc)}.capbar .cb-chip .cb-x:hover{color:var(--err)}
+.capbar .cb-edit{border:0;outline:2px solid var(--acc2);margin:2px;padding:3px 6px;font-size:13px;width:170px}
+.capbar .cb-add,.capbar .cb-all{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px}
+.capbar .cb-all{background:#fff;color:var(--acc)}.capbar .cb-all.on{background:var(--acc);color:#fff}
+.capbar .cb-add:disabled{opacity:.5}
+.capbar .cb-vl{font-weight:700;font-size:12px;color:var(--mut)}
+.capbar .cb-vin{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;width:190px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;text-transform:uppercase}
+.capbar .cb-vs{font-size:12px}.capbar .cb-vs.ok{color:var(--ok)}.capbar .cb-vs.bad{color:var(--warn)}
+.capbar .cb-vsrc{font-size:12px;color:var(--mut)}
+.capbar #cbVinDec{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+.capbar #cbVinDec:disabled{opacity:.5;cursor:default}
+.capbar .cb-veh label{font-size:12px;color:var(--mut);display:flex;gap:4px;align-items:center}
+.capbar .cb-veh input{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+.printonly{display:none}
+@media print{.printonly{display:block;font-size:12px;padding:4px 14px;font-weight:600}.capbar{display:none!important}}
+#f_recSel{display:none!important}
+nav.tabs{display:flex;gap:2px;background:#0d1721;border:1px solid #3b536a;border-radius:8px;padding:2px}
+nav.tabs button{background:transparent;border:0;color:#cfd9e2;padding:6px 12px;border-radius:6px}
+nav.tabs button.on{background:#f3f5f7;color:#14212e;font-weight:650}
+nav.tabs button:hover{background:#2d4760;color:#fff}
+nav.tabs button.on:hover{background:#f3f5f7;color:#14212e}
+.banner{background:#fff4d6;border:1px solid #f1dc9c;color:#6b4b00;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:13px}
+.banner.err{background:#fde2e2;border-color:#f5b5b5;color:#b42318}
+.banner.info{background:#eaf3ff;border-color:#bcd6fb;color:#0b4a8c}
+.roles{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:13px}
+.roles select{padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.roles .f{grid-column:1/-1;font-size:11.5px;color:var(--mut);margin:-2px 0 4px}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0;font-weight:400}
+#k_busy{position:fixed;inset:0;background:rgba(243,245,247,.7);display:none;align-items:center;justify-content:center;z-index:9;font-size:16px;font-weight:600;color:#14212e}
+.stack .plot+.plot{margin-top:2px}
+.flag{color:var(--err);font-weight:700}
+.hide{display:none!important}
+.printonly{display:none}
+@media print{
+  @page{size:letter;margin:12mm}
+  body{background:#fff;font-size:11px}
+  header{position:static;background:#fff;color:#000;border-bottom:2px solid #14212e;padding:4px 0}
+  header h1 small{color:#444}
+  header button,header select,header label.u,nav.tabs,.noprint,#drop,.files button,.hint{display:none!important}
+  main{display:block;padding:0;max-width:none}
+  .card{break-inside:avoid;border:1px solid #bbb;margin-bottom:8px;padding:8px}
+  .tablewrap{max-height:none;overflow:visible;border:0}
+  .grid2{grid-template-columns:1fr 1fr}
+  .printonly{display:block}
+  th{position:static}
+}
+.ptb{position:absolute;top:0;right:6px;display:flex;gap:3px;opacity:.55;transition:opacity .15s;z-index:3}
+.ptb:hover,.plot:hover .ptb,div:hover>.ptb{opacity:1}
+.ptb button{padding:1px 7px;font-size:12px;line-height:18px;border-radius:5px;background:rgba(255,255,255,.92)}
+.ptb button.on{background:#dcebfb;border-color:var(--acc2);color:var(--acc)}
+/* v2.1: Raw Scope (plain oscilloscope view) + trace toggles / drag */
+section.rs-on>*:not(.rawscope){display:none!important}
+section:not(.rs-on)>.rawscope{display:none!important}
+.rawscope .rs-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0 6px;font-size:12px}
+.rawscope .rs-ch,.adtog{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px;font-size:12px}
+.rawscope .rs-ch label,.adtog label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.rs-sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.rawscope .rs-read{font-variant-numeric:tabular-nums;min-height:16px}
+button.on.rs-tg,button.rs-tg.on{background:#dcebfb;border-color:var(--acc2);color:var(--acc)}
+.help{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--acc);color:var(--acc);font-size:11px;font-weight:700;cursor:pointer;position:relative;margin-left:4px;vertical-align:middle;background:#fff;user-select:none}
+.help .htip{display:none;position:absolute;left:50%;top:22px;transform:translateX(-50%);width:280px;background:#14212e;color:#fff;font-weight:400;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:6px;z-index:30;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.help:hover .htip,.help.open .htip,.help:focus .htip{display:block}
+.drag-handle{cursor:grab;color:#8a97a3;font-size:15px;padding:0 6px 0 0;user-select:none;letter-spacing:-3px}
+.drag-handle:active{cursor:grabbing}
+details.cstrip{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:0 0 14px;grid-column:1/-1}
+details.cstrip>summary{cursor:pointer;padding:10px 14px;font-weight:650;font-size:14px;list-style:none}
+details.cstrip>summary::before{content:"\25B8  ";color:var(--acc)}
+details.cstrip[open]>summary::before{content:"\25BE  "}
+.cs-body{padding:0 14px 12px}
+.cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.cs-ch{border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12px}
+.cs-ch .row{display:flex;align-items:center;gap:6px;margin:3px 0}
+.cs-ch .row label{min-width:30px;color:var(--mut)}
+.cs-ch input[type=range]{flex:1;min-width:60px}
+.cs-ch input[type=number]{width:64px}
+.cs-ch b.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.cs-warn{background:#fff6e5;border:1px solid #f0c67a;color:#7a4500;border-radius:7px;padding:6px 9px;font-size:12px;margin:0 0 8px}
+.res-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eef5fd;border:1px solid #c5dcf3;border-radius:10px;padding:9px 12px;margin:0 0 12px;grid-column:1/-1}
+.res-bar a{color:var(--acc);font-weight:600;text-decoration:none;border:1px solid #c5dcf3;background:#fff;border-radius:6px;padding:4px 9px;font-size:13px}
+.res-bar a:hover{background:#dcebfb}
+.verdict{border-radius:10px;padding:12px 14px;font-size:15px;font-weight:650;margin:0 0 10px}
+.verdict.pass{background:#e7f6ed;border:1px solid #9ad3b0;color:#0b5a2e}
+.verdict.fault{background:#fdecea;border:1px solid #f1a9a0;color:#8a1c12}
+.verdict.pend{background:#f2f4f6;border:1px solid var(--line);color:var(--mut)}
+#p_chTab select{max-width:118px;font-size:12px}
+.bars{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.bars .br{display:grid;grid-template-columns:44px 1fr 56px;gap:6px;align-items:center}
+.bars .bt{height:16px;border-radius:3px;background:#2f8fff}
+.bars .bt.weak{background:#d9472b}
+main>aside{overflow-x:hidden}
+.ch-stack{display:flex;flex-direction:column;gap:6px;min-width:0}
+details.cs-pane{padding:0}
+details.cs-pane .cs-body{padding:0 12px 12px}
+details.cs-ch{border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:12px;min-width:0;background:#fff}
+details.cs-ch>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-width:0;padding:3px 0}
+details.cs-ch>summary::-webkit-details-marker{display:none}
+details.cs-ch>summary::before{content:"\25B8";color:var(--acc);font-size:11px;flex:none}
+details.cs-ch[open]>summary::before{content:"\25BE"}
+details.cs-ch .row{flex-wrap:nowrap;min-width:0}
+details.cs-ch .row input[type=range]{min-width:0}
+details.cs-ch .row select{min-width:0;max-width:100%;flex:1}
+.cs-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-x{padding:0 7px;font-size:13px;line-height:18px;margin-left:auto;flex:none}
+.cs-tag{display:inline-block;font-size:10.5px;font-weight:600;padding:0 5px;border-radius:4px;background:#eef5ff;color:var(--acc);border:1px solid #bcd6fb}
+.cs-closed{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 6px}
+.cs-closed button{padding:1px 7px;font-size:12px}
+.cs-h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:12px 0 4px}
+details.cs-warnd{margin:0 0 6px}details.cs-warnd>summary{cursor:pointer}
+details.cs-plot>summary{cursor:pointer;font-weight:650}
+.mb label{font-size:12px;color:var(--mut)}
+.mb-l{display:flex;flex-direction:column;gap:2px;margin:4px 0;min-width:0}
+.mb-w{width:100%;min-width:0;max-width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.mb-grid{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:6px;margin:6px 0 2px}
+.mb-term{display:grid;grid-template-columns:64px minmax(0,1fr) 28px;gap:6px;align-items:end;margin:4px 0}
+.mb-term button{padding:3px 0}
+.mb-c{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mb-c select{width:100%;min-width:0;padding:4px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.mb-dis{opacity:.45}
+.mb-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;min-width:0}
+.mb-row input[type=range]{flex:1;min-width:60px}
+.mb-pri{background:var(--acc)!important;color:#fff!important;border-color:var(--acc)!important}
+.mb [data-mb=adv].on{background:#dcebfb;border-color:var(--acc2);color:var(--acc)}
+.mb-adv{border:1px dashed #b9c4ce;border-radius:8px;padding:6px 8px;background:#fafcfe;margin:6px 0;min-width:0}
+.mb-expr{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.mb-keys,.mb-chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.mb-keys button{padding:2px 8px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.cc-btn{flex:none;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--acc);cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center;font-size:12px;margin:0}
+.cc-btn::before{content:"\25BE";display:block;transition:transform .12s}.cc-btn:hover{background:#eef4fb}.cc-btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.card.cc-closed>h2>.cc-btn::before{transform:rotate(-90deg)}
+h2.cc-h{cursor:pointer;user-select:none}h2.cc-h button,h2.cc-h select,h2.cc-h input,h2.cc-h label{cursor:auto}h2.cc-h button{cursor:pointer}
+div.card.cc-collapsed>:not(h2){display:none!important}div.card.cc-collapsed>h2{margin-bottom:0}
+#ccBar button{padding:3px 8px;font-size:12px}
+@media print{.cc-btn,#ccBar{display:none!important}}
+.mb-kg{flex-basis:100%;font-size:11px;font-weight:600;color:var(--mut);margin-top:3px;text-transform:uppercase;letter-spacing:.03em}
+.mb-help{font-size:12px;color:var(--mut);min-height:30px;padding:4px 6px;border-left:3px solid #bcd6fb;background:#f3f8ff;border-radius:4px;margin:2px 0 4px}
+.mb-mean{font-size:12.5px;padding:5px 8px;border-radius:6px;margin:4px 0;line-height:1.35;word-break:break-word}
+.mb-mean.mb-ok{background:#eaf6ee;border:1px solid #b8dfc4;color:#14532d}.mb-mean.mb-bad{background:#fdecec;border:1px solid #f1b5b5;color:#8a1c1c}.mb-mean.mb-empty{background:#f4f6f8;border:1px solid var(--line);color:var(--mut)}
+.mb-prev{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;margin:6px 0}.mb-prevh{font-size:12px;font-weight:600;word-break:break-word}.mb-prev canvas{width:100%;max-width:100%;height:84px;display:block;margin:4px 0;border:1px solid #e3e9ee;border-radius:4px}
+.mb-chip{padding:2px 8px;font-size:12px;border-radius:999px;background:#eef5ff;border-color:#bcd6fb;color:var(--acc);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.dsk-adv>summary{cursor:pointer;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.adv-sec{border-top:1px solid var(--line);margin-top:8px;padding-top:6px;min-width:0}
+.adv-sec h3{font-size:12px;margin:0 0 4px;color:var(--ink)}
+details.chkbar{padding:8px 12px}
+details.chkbar.chk-warn{border-left:4px solid #e0a100}details.chkbar.chk-err{border-left:4px solid var(--err)}details.chkbar.chk-ok{border-left:4px solid var(--ok)}
+details.chkbar>summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600;line-height:20px}
+.hpop{position:relative;display:inline-flex}
+.hpop-menu{position:absolute;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:4px;z-index:60;min-width:170px;display:flex;flex-direction:column;gap:2px}
+header .hpop-menu button{background:#fff;color:var(--ink);border:0;text-align:left;padding:7px 10px;border-radius:6px}
+header .hpop-menu button:hover{background:#eef3f8}
+#f_plots.cols2,#f_plots.cols3{display:grid;gap:4px 12px}
+#f_plots.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#f_plots.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#f_plots>.f-lane{min-width:0}
+/* 2.5.1 item 13: Power Stroke CMP event bar stays visible while scrolling */
+.p-evbar{position:sticky;top:var(--dta-hh,120px);z-index:20;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#f3f7fb;border:1px solid #c9d6e3;border-radius:10px;padding:6px 10px;margin:0 0 10px;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+.p-tpick{gap:6px;flex-wrap:wrap;margin:0 0 4px}.p-tpick label{display:flex;gap:4px;align-items:center}
+/* 2.5.1: lane titles never sit over the y-axis ticks or traces. 1-2 columns: in the toolbar band above the plot (left of the zoom buttons); 3 columns: own line above the plot */
+.f-ltitle,.f-ovtitle{margin:2px 0 2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;min-height:18px;font-size:12px}
+.f-ovtitle{flex-wrap:wrap;white-space:normal;overflow:visible}
+#f_plots:not(.cols3)>.f-lane>.f-ltitle,#f_plots:not(.cols3)>.f-lane>.f-ovtitle{position:absolute;top:3px;left:4px;right:345px;margin:0}
+.f-lx{pointer-events:auto;padding:0 6px;font-size:12px;line-height:16px;margin-right:4px;vertical-align:middle}
+#f_info{position:relative}
+.phase2 button{opacity:.6}
+.c-hex{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.c-bytes{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0}
+.c-b{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:5px;padding:0 5px 0 2px;font-size:11.5px;background:#f7f9fb;cursor:pointer}
+.c-b.chg{background:#fff4e5;border-color:#f0c67a}
+.c-b input{margin:0 2px}
+.c-dec .row{flex-wrap:wrap}
+.c-dec .row input[type=number]{width:58px}
+.c-dec .row label{min-width:0}
+.p2tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:#f2f4f6;color:var(--mut);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.03em}
+</style>
+<style id="elec-css">
+/*__ELEC_CSS__*/
+</style>
+</head>
+<body>
+<header>
+  <h1>Diagnostic Tool Analyzer</h1>
+  <nav class="tabs" id="tabs"><button data-tab="1" class="on">In-Cylinder Pressure</button><button data-tab="2">CKP CMP Firing</button><button data-tab="3">8 Channel Scope</button><button data-tab="4">Power Stroke Diesel</button><button data-tab="5">Ford IDS</button><button data-tab="6">CAN Analysis</button><button data-tab="7">CSV Viewer</button><button data-tab="8">Ignition Analysis</button><button data-tab="9">Electronics Analysis</button></nav>
+  <span class="sp"></span>
+  <span class="hgrp noprint" id="ccBar"><button type="button" id="ccCollapseAll" title="Collapse every card on this page (headers stay visible)">Collapse all</button><button type="button" id="ccExpandAll" title="Expand every card on this page">Expand all</button></span>
+  <span class="hgrp" id="t1Actions">
+  <button id="btnOpen" class="pri">Add capture(s)…</button>
+  <button id="btnRaw" class="rs-tg" title="Toggle plain oscilloscope view (raw waveforms only, no analysis overlays)">Raw Scope</button>
+  <input id="fileIn" type="file" accept=".mat,.csv,.txt" multiple class="hide">
+  <label class="u" id="unitSw" title="Display unit"></label>
+  <button id="btnCsv" disabled>Export CSV summary</button>
+  <button id="btnPrint" disabled>Print / PDF report</button>
+  </span>
+  <span class="hgrp hide" id="t2Actions">
+  <button id="k_btnOpen" class="pri">Add capture…</button>
+  <button id="k_btnRaw" class="rs-tg" title="Toggle plain oscilloscope view (raw waveforms only, no analysis overlays)">Raw Scope</button>
+  <input id="k_fileIn" type="file" accept=".mat,.csv,.txt" multiple class="hide">
+  <button id="k_btnTeeth" disabled>Tooth table CSV</button>
+  <button id="k_btnCsv" disabled>Export CSV summary</button>
+  <button id="k_btnPrint" disabled>Print / PDF report</button>
+  </span>
+  <span class="hgrp hide" id="t3Actions">
+  <button id="w_btnOpen" class="pri">Add capture(s)…</button>
+  <input id="w_fileIn" type="file" accept=".mat,.csv,.txt" multiple class="hide">
+  <button id="w_btnPrint" disabled>Print / PDF</button>
+  </span>
+  <span class="hgrp hide" id="t4Actions">
+  <button id="p_btnOpen" class="pri">Add capture…</button>
+  <button id="p_btnRaw" class="rs-tg" title="Toggle plain oscilloscope view (raw waveforms only, no analysis overlays)">Raw Scope</button>
+  <input id="p_fileIn" type="file" accept=".mat,.csv,.txt" multiple class="hide">
+  <select id="t4Res" title="Study Resources — opens Google Drive in a new window (may need your Google sign-in). This page itself never connects to the internet."><option value="">Study Resources ▾</option><option value="https://drive.google.com/file/d/1AzAy1DciTc3cBGAQA6B_JNY_cqNB-iCE/view?usp=drivesdk">📘 Diesel Cam Timing — Vol. 1 Guide</option><option value="https://drive.google.com/file/d/1s4QVoyF2d56QWelGlWyZWnPCoITCF1DL/view?usp=drive_link">📈 Known-good 6.0L PicoScope file</option><option value="https://drive.google.com/file/d/1pViZI_j1QMxmH6-a6nekSrNng4im_ydi/view?usp=drivesdk">2003 F250 6.0L KG CKP/CMP (.psdata, alt.)</option></select>
+  <button id="p_btnPrint" disabled>Print / PDF report</button>
+  </span>
+  <span class="hgrp hide" id="t5Actions">
+  <button id="f_btnOpen" class="pri" title="Add a Ford IDS session: a .zip archive or one / several .ddl datalogger files (drag &amp; drop anywhere on the window works too)">Add IDS session…</button>
+  <input id="f_fileIn" type="file" accept=".ddl,.zip" multiple class="hide">
+  <select id="f_recSel" class="hide" title="Switch between the loaded recordings"></select>
+  <button id="f_btnInfo" class="hide" title="Session details: file, module, PIDs, span, poll rate, common time base, parse time" aria-expanded="false">?</button>
+  <select id="f_units" title="Units"><option value="metric">Metric</option><option value="us">US (°F, psi, mph, lb/min)</option></select>
+  <button id="f_btnCsv" disabled>Export CSV</button>
+  <button id="f_btnPrint" disabled>Print / PDF</button>
+  <button id="f_btnClose" disabled title="Close all loaded recordings and references and return to the empty import state">Close Session</button>
+  </span>
+  <span class="hgrp hide" id="t7Actions">
+  <button id="v_btnOpen" class="pri" title="Add a CSV exported from a scan tool (HP Tuners and others) or a generic data logger. Drag and drop works too.">Add CSV…</button>
+  <input id="v_fileIn" type="file" accept=".csv,.tsv,.txt,.log,.dat" multiple class="hide">
+  <button id="v_btnCsv" disabled>Export CSV</button>
+  <button id="v_btnPrint" disabled>Print / PDF</button>
+  </span>
+  <span class="hgrp hide" id="t8Actions">
+  <button id="g_btnOpen" class="pri" title="Add an ignition capture (PicoScope .mat or .csv). Drag and drop on the page works too.">Add capture…</button>
+  <button id="g_btnSetup" title="Open the Setup card: vehicle, cylinders, firing order, clamp location, channel roles">Setup</button>
+  <button id="g_btnCsv" disabled>Export CSV</button>
+  <button id="g_btnPrint" disabled>Print / PDF</button>
+  </span>
+  <span class="hgrp hide" id="t9Actions">
+  <button id="e_btnOpen" class="pri" title="Add a capture of the part you are testing (PicoScope .mat or .csv)">Add capture…</button>
+  <button id="e_btnDemo" title="Load a generated SYNTHETIC test signal for the selected component (not vehicle data)">Synthetic demo</button>
+  <button id="e_btnCsv" disabled>Export CSV</button>
+  <button id="e_btnPrint" disabled>Print / PDF</button>
+  </span>
+  <span class="hgrp hide" id="t6Actions">
+  <button id="c_btnOpen" class="pri" title="Import a captured CAN log: SavvyCAN / generic .csv, Vector .asc, PEAK .trc (drag &amp; drop works too)">Add CAN log…</button>
+  <input id="c_fileIn" type="file" accept=".csv,.asc,.trc,.txt" multiple class="hide">
+  <select id="c_studyRes" title="CAN Study Resources — opens in a new window. This page itself never connects to the internet."><option value="">Study Resources ▾</option><option value="https://docs.kernel.org/networking/can.html">📘 Linux SocketCAN / CAN networking (kernel docs)</option><option value="https://www.csselectronics.com/pages/can-bus-simple-intro-tutorial">📘 CAN bus explained — simple intro (CSS Electronics)</option><option value="https://www.csselectronics.com/pages/can-fd-flexible-data-rate-intro">📘 CAN FD explained (CSS Electronics)</option></select>
+  <button id="c_btnCsv" disabled>Export CSV</button>
+  <button id="c_btnPrint" disabled>Print / PDF</button>
+  <button id="c_btnClose" disabled title="Close the loaded CAN log(s) and return to the empty workspace">Close Session</button>
+  </span>
+</header>
+<div id="capBar" class="capbar noprint"></div>
+<div id="printVeh" class="printonly"></div>
+<main id="tab1">
+<aside>
+  <div class="card noprint">
+    <h2>Captures</h2>
+    <div id="drop"><b>Drop PicoScope .mat or .csv files here</b><br>or click to choose &middot; load several cylinders to compare</div>
+    <div class="files" id="files"></div>
+  </div>
+  <div class="card hide" id="srcCard">
+    <h2>Capture <span class="sp"></span><span class="tag">Calculated</span></h2>
+    <div class="row noprint"><label>Channel</label><select id="chSel"></select><label>Source unit</label><select id="srcUnit"></select></div>
+    <div id="srcNote" class="note warn hide"></div>
+    <div class="kv" id="capKv"></div>
+  </div>
+  <div class="card hide" id="sumCard">
+    <h2>Summary <span class="sp"></span><span class="tag">Calculated</span></h2>
+    <div class="kv" id="sumKv"></div>
+    <div class="note">True crank RPM = 2 × 60 / T<sub>peak-to-peak</sub>. A 4-stroke fires each cylinder once every 2 crank revolutions, so PicoScope's <b>1/Δ ruler reads cycles/min</b> &mdash; double it for crank RPM.</div>
+  </div>
+  <details id="cs1" class="noprint hide" open></details>
+  <details class="card dsk-adv noprint" id="adv1"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+  <div class="adv-sec hide" id="setCard">
+    <h3>Analysis settings</h3>
+    <div class="row"><label>Peak threshold</label><input type="number" id="thr" step="1"><span id="thrU" class="hint"></span><button id="thrAuto">Auto</button></div>
+    <div class="row"><label>Min gap between peaks (ms)</label><input type="number" id="gap" value="30" min="1" step="5"></div>
+    <div class="row"><label>Rate trace</label><select id="rateMode"><option value="deg">dP/dθ (per crank °)</option><option value="time">dP/dt (per ms)</option></select></div>
+    <div class="row"><label>Smoothing</label><input type="range" id="smoothR" min="1" max="30" step="1" value="5"><span id="smoothV" class="hint"></span></div>
+    <div class="row"><label>Atmospheric (for abs. P)</label><input type="number" id="atm" value="14.7" step="0.1"><span class="hint">psi</span></div>
+  </div>
+  </details>
+</aside>
+<section>
+  <div id="empty" class="card"><b>No capture loaded.</b><br><br>Open a PicoScope 7 <b>.mat</b> export (fastest) or <b>.csv</b> export of an in-cylinder pressure transducer.<br>All math runs locally; values shown are <span class="tag">Calculated</span> from your capture, never OEM specs.</div>
+  <div id="err" class="card note warn"></div>
+  <div id="results" class="hide">
+    <div class="card">
+      <h2>Full capture &middot; compression peaks <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="plot" id="pOverview"></div>
+      <div class="hint">Drag to zoom &middot; wheel to zoom &middot; double-click to reset &middot; click a peak region to select that cycle.</div>
+    </div>
+    <div class="card">
+      <h2>Cycle view (720° 4-stroke map)
+        <span class="sp"></span>
+        <span class="noprint" style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)"><button id="cPrev">◀</button> <select id="cycSel"></select> <button id="cNext">▶</button></span>
+        <span class="tag">Calculated</span></h2>
+      <div class="legend"><span><i style="background:var(--ex);height:10px"></i>View: end of exhaust 330° → Intake → Compression → Power → Exhaust</span><span><i style="background:var(--pw);height:10px"></i>Power 0–180°</span><span><i style="background:var(--ex);height:10px"></i>Exhaust 180–360°</span><span><i style="background:var(--in);height:10px"></i>Intake 360–540°</span><span><i style="background:var(--co);height:10px"></i>Compression 540–720°</span><span><i style="background:#c2410c"></i>Valve-event markers (approx.)</span></div>
+      <div class="plot" id="pCycle"></div>
+      <div class="plot" id="pRate"></div>
+      <div class="hint">Hover is synced between the two traces &middot; drag to zoom degrees &middot; double-click to reset.</div>
+      <div class="note">0° / 720° = compression peak, used as an approximation of firing TDC. Because of heat loss and blow-by the true peak occurs slightly <b>before</b> TDC (typically ~1° on cranking), so treat degree positions as approximate. Degrees are mapped linearly in time between consecutive peaks. EVO / EVC / IVO / IVC markers are automatic inflection estimates from the smoothed rate trace &mdash; verify against a known-good reference waveform.</div>
+      <div class="kv" id="cycKv" style="grid-template-columns:repeat(3,1fr auto);column-gap:18px"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Compression tower symmetry <span class="sp"></span><span class="tag">Calculated</span></h2>
+        <div class="plot" id="pSym"></div>
+        <div class="legend"><span><i style="background:#0b5cad"></i>Left flank (compression, −θ)</span><span><i style="background:#d0621b"></i>Right flank (expansion, +θ, mirrored)</span></div>
+        <div class="kv" id="symKv"></div>
+        <div class="note">Right flank below left = energy not returned on expansion (heat loss, and more so ring/valve leakage / blow-by). Compare between cylinders rather than against an absolute number.</div>
+      </div>
+      <div class="card">
+        <h2>Multi-cycle overlay <span class="sp"></span><span class="tag">Calculated</span></h2>
+        <div class="plot" id="pOver"></div>
+        <div class="legend"><span><i style="background:#14212e"></i>Mean</span><span><i style="background:rgba(47,143,255,.35);height:10px"></i>Min / max band</span><span><i style="background:#d0621b"></i>Selected cycle</span></div>
+        <div class="kv" id="ovKv"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Per-cycle table <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="tablewrap"><table id="cycTab"></table></div>
+    </div>
+    <div class="card" id="cmpCard">
+      <h2>Cylinder-to-cylinder comparison <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="tablewrap"><table id="cmpTab"></table></div>
+      <div class="hint">Load one capture per cylinder (same RPM / conditions). Click a row to make it the active capture.</div>
+    </div>
+    <div class="card">
+      <h2>Estimated P-V &amp; log P – log V <span class="sp"></span><label class="noprint" style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)"><input type="checkbox" id="pvOn"> Show</label><span class="tag">Calculated / Estimated</span></h2>
+      <div id="pvBody" class="hide">
+        <div class="row noprint">
+          <label>Units</label><select id="pvU"><option value="mm">mm</option><option value="in">in</option></select>
+          <label>Bore</label><input type="number" id="pvBore" step="0.01">
+          <label>Stroke</label><input type="number" id="pvStroke" step="0.01">
+          <label>Rod (c-c)</label><input type="number" id="pvRod" step="0.01">
+          <label>CR</label><input type="number" id="pvCr" step="0.1" value="9.8">
+          <span class="tag ex">Example values</span>
+        </div>
+        <div id="pvKv" class="kv"></div>
+        <div class="grid2"><div class="plot" id="pPV"></div><div class="plot" id="pLog"></div></div>
+        <div class="note">Volume from the exact slider-crank formula V(θ) = V<sub>c</sub> + (π/4)B²·[l + a − (a·cosθ + √(l² − a²sin²θ))], a = stroke/2, V<sub>c</sub> = V<sub>d</sub>/(CR − 1). Uses the gauge reading + atmospheric for absolute pressure. Assumes peak = TDC (see above), so loops are an <b>estimate</b> for shape comparison only. Log-log slope is the polytropic index n (≈1.3 for a normal compression line).</div>
+      </div>
+    </div>
+    <div class="printonly note">Report generated locally by the Diagnostic Tool Analyzer (In-Cylinder Pressure). All figures are Calculated from the loaded capture(s); not OEM specifications.</div>
+  </div>
+  <details id="cs1plot" class="card noprint hide"></details>
+</section>
+</main>
+<main id="tab2" class="hide">
+<aside>
+  <div class="card noprint">
+    <h2>Capture</h2>
+    <div id="k_drop" class="drop2" style="border:2px dashed #9fb2c4;border-radius:10px;padding:16px 12px;text-align:center;color:var(--mut);background:#fafcfe;cursor:pointer"><b style="color:var(--ink)">Drop a multi-channel PicoScope .mat or .csv</b><br>CKP + cam(s) + firing sync, any order</div>
+    <div class="row" style="margin-top:8px"><button id="k_btnKg">Load known-good (KG)…</button><input id="k_kgIn" type="file" accept=".mat,.csv,.txt" class="hide"><button id="k_kgClear" class="hide">Clear KG</button></div>
+    <div class="hint" id="k_kgInfo">KG = second capture, or a cam table CSV exported from this page.</div>
+  </div>
+  <div class="card hide" id="k_srcCard">
+    <h2>Channels &amp; roles <span class="sp"></span><span class="tag">Auto-guess</span></h2>
+    <div class="roles" id="k_roles"></div>
+    <div class="kv" id="k_capKv" style="margin-top:8px"></div>
+  </div>
+  <div class="card hide" id="k_sumCard">
+    <h2>CKP wheel &amp; speed <span class="sp"></span><span class="tag">Calculated</span></h2>
+    <div class="kv" id="k_sumKv"></div>
+  </div>
+  <details id="cs2" class="noprint hide" open></details>
+  <details class="card dsk-adv noprint" id="adv2"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+  <div class="adv-sec hide" id="k_setCard">
+    <h3>CKP / CMP settings</h3>
+    <div class="row"><label>CKP edge</label><select id="k_pol"><option value="auto">Auto (best gap ratio)</option><option value="falling">Falling</option><option value="rising">Rising</option></select></div>
+    <div class="row"><label>720° phase</label><select id="k_phase"><option value="auto">Auto</option><option value="0">First gap = 0°</option><option value="360">First gap = 360°</option></select></div>
+    <div class="row"><label>Cylinders</label><select id="k_cyl"><option value="auto">Auto (speed orders)</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option></select></div>
+    <div class="row"><label>Idle / steady window from</label><input type="number" id="k_idle" step="0.1"><span class="hint">s</span></div>
+    <div class="row"><label>TDC of firing-sync cyl.</label><input type="number" id="k_tdc" step="0.5" placeholder="cycle °"><span class="hint">blank = none</span></div>
+  </div>
+  </details>
+</aside>
+<section>
+  <div id="k_empty" class="card"><b>No capture loaded.</b><br><br>Open a PicoScope 7 multi-channel <b>.mat</b> (fastest) or <b>.csv</b> with a missing-tooth CKP, one or more CMP signals and optionally a coil / injector firing-sync channel.<br>Everything is <span class="tag">Calculated</span> from the capture &mdash; never OEM specs.</div>
+  <div id="k_banners"></div>
+  <div id="k_results" class="hide">
+    <div class="card">
+      <h2>Crank speed over capture <span class="sp"></span><label class="chk noprint"><input type="checkbox" id="k_rawTime"> Show raw CKP (every edge = 1 tooth)</label><span class="tag">Calculated</span></h2>
+      <div class="plot" id="k_pRpm"></div>
+      <div class="hint">Drag to zoom &middot; shift-drag to pan &middot; wheel to zoom &middot; double-click to reset &middot; click to pick that 720° cycle.</div>
+    </div>
+    <div class="card">
+      <h2>720° engine-position ruler
+        <span class="sp"></span>
+        <label class="chk noprint"><input type="checkbox" id="k_syn" checked> Synthetic gap teeth</label>
+        <span class="noprint" style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)"><button id="k_cPrev">◀</button> <select id="k_cycSel"></select> <button id="k_cNext">▶</button></span>
+        <span class="tag">Calculated</span></h2>
+      <div class="stack" id="k_stack"></div>
+      <div class="hint">0° = CKP tooth-1 edge after the gap (phase from firing sync / cam). Magenta = synthetic missing teeth (cubic phase interpolation at local pitch; Hall / digital: square pulses at the measured duty; analog VR: smooth lobes resampled from the neighbouring real teeth, matched in baseline, amplitude &amp; phase). Linked zoom across channels.</div>
+    </div>
+    <div class="card">
+      <h2>Per-tooth RPM &amp; acceleration across 720° <span class="sp"></span><label class="chk noprint"><input type="checkbox" id="k_rawProf"> Compare raw CKP</label><span class="tag">Calculated</span></h2>
+      <div class="plot" id="k_pProf"></div>
+      <div class="plot" id="k_pAcc"></div>
+      <div class="kv" id="k_profKv"></div>
+      <div class="note">Speed dips = compression events (piston slowing against compression); the following rise is that cylinder's power contribution. Averaged over the steady window. Raw CKP treats every edge as one tooth, so the gap shows a false dip; the gap-filled CKP removes it. Power balance is a rough estimate &mdash; confirm with relative compression / misfire counters.</div>
+      <div class="tablewrap" style="margin-top:8px"><table id="k_balTab"></table></div>
+    </div>
+    <div class="card">
+      <h2>Cam-to-crank correlation <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="tablewrap"><table id="k_camTab"></table></div>
+      <div class="kv" id="k_camKv" style="margin-top:8px"></div>
+      <div class="plot" id="k_pDrift"></div>
+      <div class="hint">Drift plot: each cam edge relative to its own median, over the capture (phaser movement / VVT drift).</div>
+    </div>
+    <div class="card" id="k_pbCard">
+      <h2>Power balance / relative compression (gap-filled CKP) <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="row noprint" style="flex-wrap:wrap;gap:8px">
+        <label>Mode</label><select id="k_pbMode"><option value="auto">Auto (by RPM)</option><option value="running">Running — Power Balance</option><option value="cranking">Cranking — Relative Compression</option></select>
+        <label>Cylinders</label><select id="k_pbCyl"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select>
+        <label>Firing order</label><input id="k_pbOrder" value="1-3-4-2" style="width:150px">
+        <label>Cylinder #1 sync</label><select id="k_pbSync"><option value="fire">Firing-sync channel (next speed dip)</option><option value="cam">Cam edge + offset</option><option value="manual">Manual TDC #1 (cycle °)</option></select>
+        <select id="k_pbCam" class="hide"></select><label id="k_pbOffL" class="hide">offset</label><input id="k_pbOff" type="number" step="0.5" value="0" style="width:80px" class="hide"><span id="k_pbOffU" class="hint hide">° (TDC #1 − cam edge)</span>
+        <input id="k_pbMan" type="number" step="0.5" placeholder="TDC #1 °" style="width:90px" class="hide">
+      </div>
+      <div id="k_pbGuard"></div>
+      <div class="grid2"><div class="plot" id="k_pPbRpm"></div><div><div class="bars" id="k_pbBars"></div><div class="tablewrap" style="margin-top:8px"><table id="k_pbTab"></table></div></div></div>
+      <div class="note">Gap-filled CKP → instantaneous RPM per tooth (missing teeth rebuilt by cubic phase interpolation) → cylinder TDC events every 720/N° from the Cylinder #1 sync. Running: speed gain after each TDC (% of mean). Cranking: speed dip into each TDC (% of strongest = relative compression). Relative Compression only works on a cranking engine, not running.</div>
+    </div>
+    <div class="card" id="k_adCard">
+      <h2>Analog → digital (CKP-O / CMP-O) &amp; comparison <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="row noprint" style="flex-wrap:wrap;gap:8px"><label>CKP-O gap state</label><select id="k_adGap"><option value="auto">Auto (from real CKP-O)</option><option value="low">Long LOW gap</option><option value="high">Long HIGH gap (Vol. 1)</option></select><label>CMP-O polarity</label><select id="k_adInv"><option value="auto">Auto</option><option value="off">Normal (HIGH → LOW at crossing)</option><option value="on">Inverted</option></select><label>Real CKP-O</label><select id="k_adDck"></select><label>Real CMP-O</label><select id="k_adDcm"></select></div>
+      <div class="plot" id="k_pAd"></div>
+      <div class="tablewrap"><table id="k_adTab"></table></div>
+      <div class="hint" id="k_adNote">Analog VR channels are converted to the PCM-style digital outputs: CKP-O edge at each tooth's falling zero crossing, CMP-O HIGH → LOW at the cam falling zero crossing. Analog VR channels are also analysed through this conversion.</div>
+    </div>
+    <div class="card" id="k_rotCard">
+      <h2>Rotation overlay &amp; sync drift (shifting reluctor wheel) <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="row noprint" style="gap:8px"><label>Cam edge</label><select id="k_rotGrp"></select><label>Align on</label><select id="k_rotAlign"><option value="cam">Cam edge (crank moves)</option><option value="crank">Crank gap (cam moves)</option></select></div>
+      <div class="grid2"><div class="plot" id="k_pRot"></div><div class="plot" id="k_pRotTrend"></div></div>
+      <div class="kv" id="k_rotKv"></div>
+    </div>
+    <div class="card">
+      <h2>Firing sync tracker <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="kv" id="k_fireKv"></div>
+      <div class="grid2"><div class="plot" id="k_pFireA"></div><div class="plot" id="k_pFireD"></div></div>
+      <div class="note">Firing-sync channel: active edge = coil charge start, release edge = spark command (auto-detected from pulse polarity). Enter the TDC angle of that cylinder (cycle degrees) to read timing in ° BTDC. The speed-dip angle is only a rough TDC estimate.</div>
+      <div class="tablewrap"><table id="k_fireTab"></table></div>
+    </div>
+    <div class="printonly note">Report generated locally by the Diagnostic Tool Analyzer. All figures are Calculated from the loaded capture; not OEM specifications.</div>
+  </div>
+  <details id="cs2plot" class="card noprint hide"></details>
+</section>
+</main>
+<!--__TAB3_HTML__-->
+<!--__TAB4_HTML__-->
+<!--__TAB5_HTML__-->
+<!--__TAB6_HTML__-->
+<!--__TAB7_HTML__-->
+<div id="tab8" class="hide"><!--__TAB8_HTML__--></div>
+<div id="tab9" class="hide"><!--__TAB9_HTML__--></div>
+<div id="k_busy">Analyzing capture…</div>
+<div id="tip" class="tip"></div>
+<script id="icp-engine">
+/*__ENGINE__*/
+</script>
+<script id="ckp-engine">
+/*__CKP_ENGINE__*/
+</script>
+<script id="ws-engine">
+/*__WS_ENGINE__*/
+</script>
+<script id="ps-engine">
+/*__PS_ENGINE__*/
+</script>
+<script id="dta-engine">
+/*__DTA_ENGINE__*/
+</script>
+<script id="ids-engine">
+/*__IDS_ENGINE__*/
+/*__IDS_FORMULAS__*/
+</script>
+<script id="can-engine">
+/*__CAN_ENGINE__*/
+</script>
+<script id="csv-engine">
+/*__CSV_ENGINE__*/
+</script>
+<script id="math-builder">
+/*__MATH_BUILDER__*/
+</script>
+<script id="vin-module">
+/*__VIN__*/
+</script>
+<script id="dsp-module">
+/*__DSP__*/
+</script>
+<script id="ign-engine">
+/*__IGN_ENGINE__*/
+</script>
+<script id="spec-module">
+/*__SPEC__*/
+</script>
+<script id="spec-ui">
+/*__SPEC_UI__*/
+</script>
+<script id="ign-ui">
+/*__IGN_UI__*/
+</script>
+<script id="dspx-module">
+/*__DSPX__*/
+</script>
+<script id="elec-engine">
+/*__ELEC_ENGINE__*/
+</script>
+<script id="elec-synth">
+/*__ELEC_SYNTH__*/
+</script>
+<script id="elec-ui">
+/*__ELEC_UI__*/
+</script>
+<script>window.APP_VERSION = '2.5.1'; window.PAGE_NAMES = { 1: 'In-Cylinder Pressure', 2: 'CKP CMP Firing', 3: '8 Channel Scope', 4: 'Power Stroke Diesel', 5: 'Ford IDS', 6: 'CAN Analysis', 7: 'CSV Viewer', 8: 'Ignition Analysis', 9: 'Electronics Analysis' };</script>
+<script id="capbar-module">
+/*__CAPBAR__*/
+</script>
+<input id="presetIn" type="file" accept=".json,application/json" class="hide" data-browser-picker>
+<script id="icp-ui">
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var ICP = window.ICP;
+  var state = { files: [], active: -1, unit: 'psi', cycle: 0, step: 0.5, tab: 1 };
+  var PH_COL = ['rgba(220,60,40,.07)', 'rgba(120,120,120,.09)', 'rgba(30,120,220,.08)', 'rgba(30,150,70,.08)'];
+  var DPR = function () { return window.devicePixelRatio || 1; };
+
+  /* ---------------- units ---------------- */
+  function U(v) { return ICP.convert(v, 'psi', state.unit); }
+  function f(v, d) { return isFinite(v) ? v.toFixed(d === undefined ? 2 : d) : '–'; }
+  function fu(v, d) { return f(U(v), d === undefined ? (state.unit === 'bar' ? 3 : 2) : d) + ' ' + state.unit; }
+  function inHg(v) { return f(ICP.convert(v, 'psi', 'inHg'), 1) + ' inHg'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function buildUnitSw() {
+    $('unitSw').innerHTML = ICP.UNITS.map(function (u) { return '<span data-u="' + u + '"' + (u === state.unit ? ' class="on"' : '') + '>' + u + '</span>'; }).join('');
+  }
+  $('unitSw').addEventListener('click', function (e) { var u = e.target.getAttribute('data-u'); if (!u) return; state.unit = u; buildUnitSw(); renderAll(); });
+  buildUnitSw();
+
+  /* ---------------- generic canvas plot ---------------- */
+  function Plot(host, opt) {
+    this.host = host; this.opt = opt || {}; this.c = document.createElement('canvas'); host.appendChild(this.c);
+    this.h = this.opt.height || 260; this.view = null; this.hoverX = null; this.links = []; this.data = null;
+    var me = this, drag = null;
+    function xAt(ev) { var r = me.c.getBoundingClientRect(); return me.px2x(ev.clientX - r.left); }
+    this.c.addEventListener('mousedown', function (ev) { if (me.opt.onDown && me.data && me.opt.onDown(ev, me)) return; if (me.opt.noZoom || !me.data) return; var panMode = me.dragMode === 'pan'; drag = { x0: xAt(ev), px: ev.clientX, pan: ev.shiftKey ? !panMode : panMode, v: me.range().slice() }; });
+    // 2.5.1 item 14: one shared window mouseup/resize listener for all charts (per-chart window listeners kept every old chart and its data alive forever)
+    this.c.addEventListener('mousedown', function () { Plot._active = me; }, true); Plot.sweep(); Plot._live.add(me);
+    me._up = function (ev) {
+      if (!drag) return; var x1 = xAt(ev), d = drag; drag = null; me.sel = null;
+      if (d.pan) { me.draw(); return; }
+      if (Math.abs(ev.clientX - d.px) > 6) me.setView(Math.min(d.x0, x1), Math.max(d.x0, x1), true);
+      else if (me.opt.onClick) me.opt.onClick(d.x0);
+      me.draw();
+    };
+    this.c.addEventListener('mousemove', function (ev) {
+      if (drag && drag.pan) { var w = me.W - me.M.l - me.M.r, dx = (ev.clientX - drag.px) / w * (drag.v[1] - drag.v[0]), F = me.full(), a = drag.v[0] - dx, b = drag.v[1] - dx; if (a < F[0]) { b += F[0] - a; a = F[0]; } if (b > F[1]) { a -= b - F[1]; b = F[1]; } me.view = [a, b]; me.schedule(); me.links.forEach(function (p) { p.view = me.view.slice(); p.schedule(); }); if (me.opt.onView) me.opt.onView(me.view); return; }
+      if (!me.data) return; var x = xAt(ev); if (drag) { me.sel = [drag.x0, x]; }
+      me.setHover(x, true); me.showTip(ev);
+    });
+    this.c.addEventListener('mouseleave', function () { me.setHover(null, true); $('tip').style.display = 'none'; });
+    this.c.addEventListener('dblclick', function () { me.setView(null, null, true); });
+    /* trackpad + mouse wheel: pinch (ctrlKey) zooms around the cursor, horizontal swipe (deltaX) pans,
+       vertical scroll zooms with clamped damping, Shift+scroll pans; deltaMode lines/pages normalised to px */
+    this.c.addEventListener('wheel', function (ev) {
+      if (me.opt.noZoom || !me.data) return; ev.preventDefault();
+      var unit = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1, dx = ev.deltaX * unit, dy = ev.deltaY * unit;
+      if (ev.shiftKey && !ev.ctrlKey) { if (!dx) dx = dy; dy = 0; }
+      if (!ev.ctrlKey && Math.abs(dx) > Math.abs(dy)) { me.panBy(dx / Math.max(1, me.W - me.M.l - me.M.r)); return; }
+      if (!dy) return;
+      var x = xAt(ev), v = me.range(), damp = ev.ctrlKey ? 0.01 : 0.0025, k = Math.exp(Math.max(-0.5, Math.min(0.5, dy * damp)));
+      me.setView(x - (x - v[0]) * k, x + (v[1] - x) * k, true);
+    }, { passive: false });
+    this.addToolbar();
+  }
+  Plot._live = new Set(); Plot._active = null;
+  Plot.sweep = function () { function dead(p) { if (p.c.isConnected) { p._conn = true; return false; } return !!p._conn; } Plot._live.forEach(function (p) { if (dead(p)) Plot._live.delete(p); }); if (Plot.all) Plot.all = Plot.all.filter(function (p) { return !dead(p); }); return Plot._live.size; };
+  window.addEventListener('mouseup', function (ev) { var p = Plot._active; Plot._active = null; if (p && p._up) p._up(ev); });
+  window.addEventListener('resize', function () { Plot.sweep(); Plot._live.forEach(function (p) { if (p.c.isConnected) p.draw(); }); });
+  Plot.prototype.full = function () { return [this.data.xMin, this.data.xMax]; };
+  Plot.prototype.panBy = function (frac) {
+    if (!this.data) return; var v = this.range(), F = this.full(), d = frac * (v[1] - v[0]), a = v[0] + d, b = v[1] + d;
+    if (a < F[0]) { b += F[0] - a; a = F[0]; } if (b > F[1]) { a -= b - F[1]; b = F[1]; } this.view = [Math.max(F[0], a), Math.min(F[1], b)];
+    this.schedule(); var vv = this.view; this.links.forEach(function (p) { p.view = vv.slice(); p.schedule(); }); if (this.opt.onView) this.opt.onView(this.view);
+  };
+  Plot.prototype.zoomBy = function (k) { if (!this.data) return; var v = this.range(), m = (v[0] + v[1]) / 2; this.setView(m - (m - v[0]) * k, m + (v[1] - m) * k, true); };
+  /* chart toolbar: + / − / Box Zoom (toggle box-select vs drag-pan) / Reset */
+  Plot.prototype.addToolbar = function () {
+    if (this.opt.noZoom) return; var me = this, host = this.host; me.dragMode = 'box';
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; host.style.paddingTop = '24px';
+    var tb = document.createElement('div'); tb.className = 'ptb'; tb.innerHTML = '<button type="button" data-z="in" title="Zoom in">+</button><button type="button" data-z="out" title="Zoom out">\u2212</button><button type="button" data-z="box" class="on" title="Box Zoom: drag to select a range (off = drag pans)">Box Zoom</button><button type="button" data-z="reset" title="Reset view">Reset</button><span class="ptb-vz" title="Vertical zoom (this card only)"><button type="button" data-z="vin" title="Vertical zoom in (this card only)">V+</button><button type="button" data-z="vout" title="Vertical zoom out (this card only)">V\u2212</button><span class="ptb-g" data-z="g">\u00d71</span><button type="button" data-z="vreset" title="Reset vertical zoom">Reset zoom</button></span>';
+    (Plot.all = Plot.all || []).push(me);
+    tb.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+    tb.addEventListener('click', function (ev) { var z = ev.target.getAttribute('data-z'); if (!z) return; ev.stopPropagation();
+      if (z === 'vin' || z === 'vout' || z === 'vreset') { me.setVz(z === 'vreset' ? 1 : (me.vz || 1) * (z === 'vin' ? 1.5 : 1 / 1.5)); return; }
+      if (z === 'g') return;
+      if (z === 'in') me.zoomBy(0.6); else if (z === 'out') me.zoomBy(1 / 0.6); else if (z === 'reset') me.setView(null, null, true);
+      else { me.dragMode = me.dragMode === 'box' ? 'pan' : 'box'; ev.target.classList.toggle('on', me.dragMode === 'box'); me.c.style.cursor = me.dragMode === 'pan' ? 'grab' : ''; } });
+    host.appendChild(tb); this.toolbar = tb;
+  };
+  Plot.prototype.range = function () { return this.view || this.full(); };
+  /* v2.4 change 16: per-card vertical zoom (composes with horizontal zoom / Box Zoom; axis values stay true) */
+  Plot.prototype.setVz = function (k) { this.vz = Math.max(0.05, Math.min(200, k || 1)); if (Math.abs(this.vz - 1) < 1e-6) this.vz = 1; var g = this.toolbar && this.toolbar.querySelector('.ptb-g'); if (g) g.textContent = '\u00d7' + (this.vz >= 10 ? this.vz.toFixed(0) : +this.vz.toFixed(2)); this.draw(); };
+  Plot.zoomKey = function (p) { var h = p.host, id = h.id || (h.closest('[id]') || {}).id || 'x', same = (Plot.all || []).filter(function (q) { var hh = q.host; return (hh.id || (hh.closest('[id]') || {}).id || 'x') === id; }); return id + '#' + same.indexOf(p); };
+  Plot.zoomState = function () { var o = {}; (Plot.all || []).forEach(function (p) { if (p.vz && p.vz !== 1 && document.body.contains(p.host)) o[Plot.zoomKey(p)] = p.vz; }); return o; };
+  Plot.zoomApply = function (o) { if (!o) return; (Plot.all || []).forEach(function (p) { var k = Plot.zoomKey(p); if (k in o) p.setVz(o[k]); else if (p.vz && p.vz !== 1) p.setVz(1); }); };
+  Plot.prototype.setView = function (a, b, prop) {
+    if (a === null) this.view = null; else { var F = this.full(); a = Math.max(F[0], a); b = Math.min(F[1], b); this.view = (b - a > (F[1] - F[0]) * 1e-5) ? [a, b] : this.view; }
+    this.draw(); if (prop) this.links.forEach(function (p) { p.view = this.view ? this.view.slice() : null; p.draw(); }, this); if (this.opt.onView) this.opt.onView(this.view);
+  };
+  Plot.prototype.schedule = function () { var me = this; if (me._raf) return; me._raf = requestAnimationFrame(function () { me._raf = 0; me.draw(); }); };
+  Plot.prototype.setHover = function (x, prop) { this.hoverX = x; this.schedule(); if (prop) this.links.forEach(function (p) { p.hoverX = x; p.schedule(); }); };
+  Plot.prototype.M = { l: 62, r: 14, t: 10, b: 28 };
+  Plot.prototype.px2x = function (px) { var v = this.range(), w = this.W - this.M.l - this.M.r; return v[0] + (px - this.M.l) / w * (v[1] - v[0]); };
+  Plot.prototype.x2px = function (x) { var v = this.range(), w = this.W - this.M.l - this.M.r; return this.M.l + (x - v[0]) / (v[1] - v[0]) * w; };
+  Plot.prototype.y2px = function (y) { return this.M.t + (1 - (y - this.yr[0]) / (this.yr[1] - this.yr[0])) * (this.H - this.M.t - this.M.b); };
+  Plot.prototype.set = function (d) { this.data = d; if (!d.keepView) this.view = null; this.draw(); };
+  function niceTicks(a, b, n) {
+    var span = b - a; if (!(span > 0)) return [a]; var st = Math.pow(10, Math.floor(Math.log10(span / n))), e = span / n / st;
+    st *= e >= 5 ? 10 : e >= 2 ? 5 : e >= 1 ? 2 : 1; var out = []; for (var v = Math.ceil(a / st) * st; v <= b + 1e-9 * span; v += st) out.push(+v.toPrecision(12)); return out;
+  }
+  // series: {y, x0, dx} uniform  OR {xs, ys} explicit
+  Plot.prototype.yExtent = function () {
+    var v = this.range(), lo = Infinity, hi = -Infinity, d = this.data;
+    function scan(arr, x0, dx) { var i0 = Math.max(0, Math.floor((v[0] - x0) / dx)), i1 = Math.min(arr.length - 1, Math.ceil((v[1] - x0) / dx)); var st = Math.max(1, Math.floor((i1 - i0) / 20000)); for (var i = i0; i <= i1; i += st) { var y = arr[i]; if (y < lo) lo = y; if (y > hi) hi = y; } }
+    (d.series || []).forEach(function (s) {
+      if (s.noExtent) return; var l0 = lo, h0 = hi; lo = Infinity; hi = -Infinity;
+      if (s.pyr) { var mm = s.pyr.range(Math.floor((v[0] - s.x0) / s.dx), Math.ceil((v[1] - s.x0) / s.dx) + 1); if (isFinite(mm[0])) { lo = mm[0]; hi = mm[1]; } }
+      else if (s.lo) { scan(s.lo, s.x0, s.dx); scan(s.hi, s.x0, s.dx); } else if (s.y) scan(s.y, s.x0, s.dx); else for (var i = 0; i < s.xs.length; i++) { if (s.xs[i] >= v[0] && s.xs[i] <= v[1] && isFinite(s.ys[i])) { lo = Math.min(lo, s.ys[i]); hi = Math.max(hi, s.ys[i]); } }
+      var K_ = s.k === undefined ? 1 : s.k, B_ = s.b || 0, a1 = lo * K_ + B_, a2 = hi * K_ + B_; if (isFinite(a1) && isFinite(a2)) { lo = Math.min(l0, a1, a2); hi = Math.max(h0, a1, a2); } else { lo = l0; hi = h0; }
+    });
+    (d.bands || []).forEach(function (b) { scan(b.lo, b.x0, b.dx); scan(b.hi, b.x0, b.dx); });
+    if (d.yMin !== undefined) lo = Math.min(lo, d.yMin); if (d.yMax !== undefined) hi = Math.max(hi, d.yMax); if (d.yFix) { var f0 = d.yFix; if (this.vz && this.vz !== 1) { var c2 = (f0[0] + f0[1]) / 2, h2 = (f0[1] - f0[0]) / 2 / this.vz; return [c2 - h2, c2 + h2]; } return f0.slice(); }
+    if (!isFinite(lo)) { lo = 0; hi = 1; } if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    var pad = (hi - lo) * 0.06, r0 = lo - pad, r1 = hi + pad;
+    if (this.vz && this.vz !== 1) { var cc = (r0 + r1) / 2, hh = (r1 - r0) / 2 / this.vz; return [cc - hh, cc + hh]; }
+    return [r0, r1];
+  };
+  Plot.prototype.draw = function () {
+    var c = this.c, d = this.data, dpr = DPR(); this.W = this.host.clientWidth || 600; this.H = this.h;
+    c.width = Math.round(this.W * dpr); c.height = Math.round(this.H * dpr); c.style.height = this.H + 'px';
+    var g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, this.W, this.H);
+    if (!d) return; this.M = { l: 62, r: 14, t: 10, b: d.xFmt2 ? 40 : (d.noX ? 16 : 28) }; var me = this, M = this.M, v = this.range(); this.yr = this.yExtent();
+    var x0p = M.l, x1p = this.W - M.r, y0p = M.t, y1p = this.H - M.b;
+    g.font = '11px -apple-system,Segoe UI,Roboto,sans-serif'; g.fillStyle = '#fff'; g.fillRect(x0p, y0p, x1p - x0p, y1p - y0p);
+    g.save(); g.beginPath(); g.rect(x0p, y0p, x1p - x0p, y1p - y0p); g.clip();
+    (d.regions || []).forEach(function (r) { g.fillStyle = r.color; var a = me.x2px(r.x0), b = me.x2px(r.x1); g.fillRect(a, y0p, b - a, y1p - y0p); if (r.label) { g.fillStyle = '#5d6b78'; g.fillText(r.label, Math.max(a, x0p) + 4, y0p + 12); } });
+    // grid
+    g.strokeStyle = '#eef1f4'; g.lineWidth = 1;
+    var xt = d.xTicks ? d.xTicks.filter(function (t) { return t >= v[0] && t <= v[1]; }) : niceTicks(v[0], v[1], Math.max(3, Math.floor((x1p - x0p) / 90)));
+    var yt = niceTicks(this.yr[0], this.yr[1], Math.max(3, Math.floor((y1p - y0p) / 40)));
+    xt.forEach(function (t) { var p = Math.round(me.x2px(t)) + .5; g.beginPath(); g.moveTo(p, y0p); g.lineTo(p, y1p); g.stroke(); });
+    yt.forEach(function (t) { var p = Math.round(me.y2px(t)) + .5; g.beginPath(); g.moveTo(x0p, p); g.lineTo(x1p, p); g.stroke(); });
+    if (this.yr[0] < 0 && this.yr[1] > 0) { g.strokeStyle = '#aab4be'; var z = Math.round(this.y2px(0)) + .5; g.beginPath(); g.moveTo(x0p, z); g.lineTo(x1p, z); g.stroke(); }
+    (d.bands || []).forEach(function (b) { me.drawBand(g, b); });
+    (d.series || []).forEach(function (s) { me.drawSeries(g, s); });
+    (d.hlines || []).forEach(function (h) { g.strokeStyle = h.color; g.setLineDash([4, 3]); var p = me.y2px(h.y); g.beginPath(); g.moveTo(x0p, p); g.lineTo(x1p, p); g.stroke(); g.setLineDash([]); if (h.label) { g.fillStyle = h.color; g.fillText(h.label, x1p - g.measureText(h.label).width - 4, p - 3); } });
+    (d.markers || []).forEach(function (m) { var p = me.x2px(m.x); if (p < x0p || p > x1p) return; g.strokeStyle = m.color || '#c2410c'; g.setLineDash(m.dash || [3, 3]); g.beginPath(); g.moveTo(p, y0p); g.lineTo(p, y1p); g.stroke(); g.setLineDash([]); if (m.label) { g.fillStyle = m.color || '#c2410c'; g.font = 'bold 11px -apple-system,Segoe UI,sans-serif'; g.fillText(m.label, p + 3, y0p + (m.row || 0) * 13 + 24); g.font = '11px -apple-system,Segoe UI,sans-serif'; } });
+    (d.points || []).forEach(function (pt) { var px = me.x2px(pt.x), py = me.y2px(pt.y); g.fillStyle = pt.color || '#d0621b'; g.beginPath(); g.arc(px, py, pt.r || 3.5, 0, 7); g.fill(); if (pt.label) { g.fillStyle = '#17202a'; g.fillText(pt.label, px + 5, py - 5); } });
+    // v2.1: per-trace name tags drawn just inside the left edge of the plot (never clipped off the right side)
+    (d.traceLabels || []).forEach(function (tl) { var py = me.y2px(tl.y); if (!(py >= y0p - 2 && py <= y1p + 2)) return; g.font = 'bold 11px -apple-system,Segoe UI,sans-serif'; var tw = g.measureText(tl.label).width; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x0p + 4, py - 11, tw + 18, 14); g.fillStyle = tl.color; g.fillRect(x0p + 7, py - 8, 8, 8); g.fillText(tl.label, x0p + 18, py); g.font = '11px -apple-system,Segoe UI,sans-serif'; });
+    if (this.sel) { g.fillStyle = 'rgba(47,143,255,.15)'; var a = this.x2px(this.sel[0]), b = this.x2px(this.sel[1]); g.fillRect(Math.min(a, b), y0p, Math.abs(b - a), y1p - y0p); }
+    if (this.hoverX !== null && this.hoverX >= v[0] && this.hoverX <= v[1]) { g.strokeStyle = 'rgba(20,33,46,.55)'; var hp = Math.round(this.x2px(this.hoverX)) + .5; g.beginPath(); g.moveTo(hp, y0p); g.lineTo(hp, y1p); g.stroke(); }
+    g.restore();
+    g.strokeStyle = '#c5ced7'; g.strokeRect(x0p + .5, y0p + .5, x1p - x0p, y1p - y0p);
+    g.fillStyle = '#5d6b78'; g.textAlign = 'center';
+    var xf = d.xFmt || function (t) { return String(t); }, yf = d.yFmt || function (t) { return String(+t.toPrecision(6)); };
+    if (!d.noX) xt.forEach(function (t) { g.fillText(xf(t), me.x2px(t), y1p + 14); }); if (d.xFmt2) { g.fillStyle = '#9a3412'; xt.forEach(function (t) { g.fillText(d.xFmt2(t), me.x2px(t), y1p + (d.noX ? 14 : 27)); }); g.fillStyle = '#5d6b78'; }
+    g.textAlign = 'right'; yt.forEach(function (t) { g.fillText(yf(t), x0p - 5, me.y2px(t) + 4); });
+    g.textAlign = 'center'; if (d.xLabel) g.fillText(d.xLabel, (x0p + x1p) / 2, this.H - 2);
+    if (d.yLabel) { g.save(); g.translate(11, (y0p + y1p) / 2); g.rotate(-Math.PI / 2); g.fillText(d.yLabel, 0, 0); g.restore(); }
+    g.textAlign = 'left';
+  };
+  Plot.prototype.drawSeries = function (g, s) {
+    var me = this, v = this.range(), K_ = s.k === undefined ? 1 : s.k, B_ = s.b || 0, Yp = function (y) { return me.y2px(y * K_ + B_); }; g.strokeStyle = s.color || '#0b5cad'; g.lineWidth = s.width || 1.2; g.beginPath();
+    if (s.dash) g.setLineDash(s.dash);
+    if (s.lo) { // min/max envelope (pre-binned)
+      var j0 = Math.max(0, Math.floor((v[0] - s.x0) / s.dx)), j1 = Math.min(s.lo.length - 1, Math.ceil((v[1] - s.x0) / s.dx)), ww = this.W - this.M.l - this.M.r, pp = (j1 - j0) / ww, first = true;
+      for (var col = 0; col < Math.min(ww, j1 - j0 + 1); col++) {
+        var ja = pp > 1 ? j0 + Math.floor(col * pp) : j0 + col, jb = pp > 1 ? Math.min(j1 + 1, j0 + Math.floor((col + 1) * pp)) : ja + 1, l2 = Infinity, h2 = -Infinity;
+        for (var q = ja; q < jb; q++) { if (s.lo[q] < l2) l2 = s.lo[q]; if (s.hi[q] > h2) h2 = s.hi[q]; }
+        if (!isFinite(l2)) continue; var XX = me.x2px(s.x0 + ja * s.dx);
+        if (first) { g.moveTo(XX, Yp(h2)); first = false; } else g.lineTo(XX, Yp(h2)); g.lineTo(XX, Yp(l2));
+      }
+      if (pp <= 1) { /* also join to next bin */ }
+    } else if (s.pyr) { // cached min/max pyramid over a Float32Array (fast at any zoom)
+      var N_ = s.pyr.d.length, p0 = Math.max(0, Math.floor((v[0] - s.x0) / s.dx)), p1 = Math.min(N_ - 1, Math.ceil((v[1] - s.x0) / s.dx)), wpx = this.W - this.M.l - this.M.r, spp = (p1 - p0) / wpx;
+      if (spp > 2) { var started = false; for (var cx = 0; cx < wpx; cx++) { var ia = p0 + Math.floor(cx * spp), ib = Math.min(p1 + 1, p0 + Math.floor((cx + 1) * spp)); if (ib <= ia) continue; var mm = s.pyr.range(ia, ib); if (!isFinite(mm[0])) { started = false; continue; } var XP = this.M.l + cx + .5; if (!started) { g.moveTo(XP, Yp(mm[1])); started = true; } else g.lineTo(XP, Yp(mm[1])); g.lineTo(XP, Yp(mm[0])); } }
+      else { var st2 = false; for (var jj = p0; jj <= p1; jj++) { var yv = s.pyr.d[jj]; if (!isFinite(yv)) { st2 = false; continue; } var XQ = me.x2px(s.x0 + jj * s.dx); if (!st2) { g.moveTo(XQ, Yp(yv)); st2 = true; } else g.lineTo(XQ, Yp(yv)); } }
+    } else if (s.y) {
+      var i0 = Math.max(0, Math.floor((v[0] - s.x0) / s.dx)), i1 = Math.min(s.y.length - 1, Math.ceil((v[1] - s.x0) / s.dx)), w = this.W - this.M.l - this.M.r;
+      var per = (i1 - i0) / w;
+      if (per > 3) { // min/max decimation per pixel column
+        for (var px = 0; px < w; px++) {
+          var a = i0 + Math.floor(px * per), b = Math.min(i1 + 1, i0 + Math.floor((px + 1) * per)), lo = Infinity, hi = -Infinity;
+          for (var i = a; i < b; i++) { var y = s.y[i]; if (y < lo) lo = y; if (y > hi) hi = y; }
+          var X = this.M.l + px + .5; if (px === 0) g.moveTo(X, Yp(hi)); else g.lineTo(X, Yp(hi)); g.lineTo(X, Yp(lo));
+        }
+      } else for (var j = i0; j <= i1; j++) { var X2 = me.x2px(s.x0 + j * s.dx), Y = Yp(s.y[j]); if (j === i0) g.moveTo(X2, Y); else g.lineTo(X2, Y); }
+    } else { var brk = false; for (var k = 0; k < s.xs.length; k++) { var X3 = me.x2px(s.xs[k]), Y3 = Yp(s.ys[k]); if (!isFinite(Y3) || !isFinite(X3)) { brk = true; continue; } if (!k || brk) { g.moveTo(X3, Y3); brk = false; } else g.lineTo(X3, Y3); } if (s.close) g.closePath(); }
+    g.stroke(); g.lineWidth = 1; g.setLineDash([]);
+  };
+  Plot.prototype.drawBand = function (g, b) {
+    var me = this, n = b.lo.length; g.fillStyle = b.color; g.beginPath();
+    for (var i = 0; i < n; i++) { var X = me.x2px(b.x0 + i * b.dx); if (!i) g.moveTo(X, me.y2px(b.hi[i])); else g.lineTo(X, me.y2px(b.hi[i])); }
+    for (i = n - 1; i >= 0; i--) g.lineTo(me.x2px(b.x0 + i * b.dx), me.y2px(b.lo[i]));
+    g.closePath(); g.fill();
+  };
+  Plot.prototype.showTip = function (ev) {
+    var t = $('tip'); if (!this.opt.tip || this.hoverX === null || !this.data) { t.style.display = 'none'; return; }
+    var txt = this.opt.tip(this.hoverX); if (!txt) { t.style.display = 'none'; return; }
+    t.textContent = txt; t.style.display = 'block';
+    var x = ev.pageX + 14, y = ev.pageY + 12; if (x + t.offsetWidth > window.innerWidth + window.scrollX - 8) x = ev.pageX - t.offsetWidth - 14;
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  };
+  function sampleAt(arr, x0, dx, x) { var i = Math.round((x - x0) / dx); return (i >= 0 && i < arr.length) ? arr[i] : NaN; }
+  function scaleArr(a, k, off) { var o = new Float32Array(a.length); for (var i = 0; i < a.length; i++) o[i] = a[i] * k + (off || 0); return o; }
+  function degTicks(step) { var t = []; for (var x = 0; x <= 720; x += step) t.push(x); return t; }
+
+  var P = {
+    ov: new Plot($('pOverview'), { height: 230, tip: function (x) { return tipOverview(x); }, onClick: function (x) { pickCycleAtTime(x); } }),
+    cy: new Plot($('pCycle'), { height: 290, tip: function (x) { return tipCycle(x); } }),
+    rt: new Plot($('pRate'), { height: 170, tip: function (x) { return tipCycle(x); } }),
+    sym: new Plot($('pSym'), { height: 240, tip: function (x) { return tipSym(x); } }),
+    over: new Plot($('pOver'), { height: 240, tip: function (x) { return tipOver(x); } }),
+    pv: new Plot($('pPV'), { height: 260 }),
+    log: new Plot($('pLog'), { height: 260 })
+  };
+  P.cy.links = [P.rt]; P.rt.links = [P.cy];
+
+  /* ---------------- loading ---------------- */
+  $('btnOpen').onclick = function () { $('fileIn').click(); };
+  $('drop').onclick = function () { $('fileIn').click(); };
+  $('fileIn').onchange = function () { loadFiles(Array.from(this.files)); this.value = ''; };
+  ['dragenter', 'dragover'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); $('drop').classList.add('over'); $('k_drop').style.borderColor = '#2f8fff'; }); });
+  ['dragleave', 'drop'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) { $('drop').classList.remove('over'); $('k_drop').style.borderColor = ''; } }); });
+  document.addEventListener('drop', function (e) { if (!(e.dataTransfer && e.dataTransfer.files.length)) return; if (state.tab === 2) K.addFiles(Array.from(e.dataTransfer.files)); else if (state.tab === 3) W.loadFiles(Array.from(e.dataTransfer.files)); else if (state.tab === 4) T4.addFiles(Array.from(e.dataTransfer.files)); else if (state.tab === 7) window.__V.addFiles(Array.from(e.dataTransfer.files)); else if (state.tab === 5) F.loadFiles(e.dataTransfer.files, false); else if (state.tab === 6) window.__C6.loadFiles(e.dataTransfer.files); else loadFiles(Array.from(e.dataTransfer.files)); });
+
+  function showErr(msg) { var e = $('err'); if (!msg) { e.style.display = 'none'; return; } e.style.display = 'block'; e.innerHTML = msg; }
+  async function loadFiles(list) {
+    showErr(''); var errs = [];
+    for (var i = 0; i < list.length; i++) {
+      var file = list[i];
+      try {
+        var cap, t0 = performance.now();
+        cap = await readCapture(file);
+        cap.loadMs = performance.now() - t0;
+        var entry = { file: file, cap: cap, name: file.name, ch: 0, srcUnit: cap.channels[0].unit || 'psi', unitAssumed: !cap.channels[0].unit, thr: NaN, gap: 30, smooth: 5, rateMode: 'deg' };
+        state.files.push(entry); state.active = state.files.length - 1; state.cycle = 0;
+        analyzeEntry(entry);
+      } catch (err) { errs.push('<b>' + esc(file.name) + '</b>: ' + esc(err.message || err)); console.warn(err); }
+    }
+    if (errs.length) showErr(errs.join('<br>'));
+    renderAll();
+  }
+  function psiChannel(entry) { // channel data converted to psi for analysis
+    var ch = entry.cap.channels[entry.ch], k = ICP.TO_PSI[entry.srcUnit] || 1;
+    if (entry._psiKey === entry.ch + entry.srcUnit) return entry._psi;
+    entry._psi = k === 1 ? ch.data : scaleArr(ch.data, k); entry._psiKey = entry.ch + entry.srcUnit; return entry._psi;
+  }
+  function analyzeEntry(e) {
+    var d = psiChannel(e), cap = { dt: e.cap.dt, tStart: e.cap.tStart, channels: [{ name: e.cap.channels[e.ch].name, data: d }] };
+    e.res = ICP.analyze(cap, 0, { threshold: e.thr, minGapMs: e.gap, step: state.step });
+    e.ovl = e.res.cycles.length ? ICP.overlay(d, e.res.cycles, state.step) : null;
+  }
+  function cur() { return state.files[state.active]; }
+
+  /* ---------------- controls ---------------- */
+  $('chSel').onchange = function () { var e = cur(); e.ch = +this.value; e.srcUnit = e.cap.channels[e.ch].unit || e.srcUnit; analyzeEntry(e); state.cycle = 0; renderAll(); };
+  $('srcUnit').onchange = function () { var e = cur(); e.srcUnit = this.value; e.unitAssumed = false; e.thr = NaN; analyzeEntry(e); renderAll(); };
+  $('thr').onchange = function () { var e = cur(); e.thr = ICP.convert(+this.value, state.unit, 'psi'); analyzeEntry(e); state.cycle = 0; renderAll(); };
+  $('thrAuto').onclick = function () { var e = cur(); e.thr = NaN; analyzeEntry(e); renderAll(); };
+  $('gap').onchange = function () { var e = cur(); e.gap = Math.max(1, +this.value || 30); analyzeEntry(e); state.cycle = 0; renderAll(); };
+  $('smoothR').oninput = function () { cur().smooth = +this.value; renderCycle(); };
+  $('rateMode').onchange = function () { cur().rateMode = this.value; renderCycle(); };
+  $('atm').onchange = function () { renderPV(); };
+  $('cycSel').onchange = function () { state.cycle = +this.value; renderCycleDeps(); };
+  $('cPrev').onclick = function () { if (state.cycle > 0) { state.cycle--; renderCycleDeps(); } };
+  $('cNext').onclick = function () { var e = cur(); if (e && state.cycle < e.res.cycles.length - 1) { state.cycle++; renderCycleDeps(); } };
+  $('pvOn').onchange = function () { $('pvBody').classList.toggle('hide', !this.checked); renderPV(); };
+  ['pvBore', 'pvStroke', 'pvRod', 'pvCr'].forEach(function (id) { $(id).oninput = renderPV; });
+  var PV_EX = { mm: { bore: 86.0, stroke: 86.0, rod: 143.0 }, in: { bore: 3.386, stroke: 3.386, rod: 5.630 } };
+  function setPvDefaults() { var u = $('pvU').value; $('pvBore').value = PV_EX[u].bore; $('pvStroke').value = PV_EX[u].stroke; $('pvRod').value = PV_EX[u].rod; }
+  $('pvU').onchange = function () { var u = this.value, k = u === 'in' ? 1 / 25.4 : 25.4; ['pvBore', 'pvStroke', 'pvRod'].forEach(function (id) { var v = +$(id).value; if (v) $(id).value = +(v * k).toFixed(u === 'in' ? 3 : 1); }); renderPV(); };
+  setPvDefaults();
+  document.addEventListener('keydown', function (ev) { if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return; if (ev.key === 'ArrowLeft') $('cPrev').click(); if (ev.key === 'ArrowRight') $('cNext').click(); });
+  $('btnPrint').onclick = function () { window.print(); };
+  window.addEventListener('beforeprint', function () { Object.keys(P).forEach(function (k) { P[k].draw(); }); });
+  $('btnCsv').onclick = exportCsv;
+
+  /* ---------------- rendering ---------------- */
+  function renderAll() {
+    var e = cur(), has = !!e;
+    $('empty').classList.toggle('hide', has); $('results').classList.toggle('hide', !has);
+    ['srcCard', 'setCard', 'sumCard'].forEach(function (id) { $(id).classList.toggle('hide', !has); });
+    $('btnCsv').disabled = $('btnPrint').disabled = !has;
+    renderFiles(); if (!has) return;
+    renderSource(); renderSummary(); renderOverview(); renderCycleSelect(); renderCycleDeps(); renderCompare();
+  }
+  CapBar.register(1, { noun: 'capture',
+    items: function () { return state.files.map(function (e) { return { ref: e, name: e.name, sub: e.cap.source }; }); },
+    active: function () { return state.active; },
+    add: function () { $('fileIn').click(); },
+    select: function (i) { state.active = i; state.cycle = 0; renderAll(); },
+    remove: function (i) { state.files.splice(i, 1); if (i < state.active) state.active--; state.active = Math.min(state.active, state.files.length - 1); state.cycle = 0; renderAll(); } });
+  function renderFiles() {
+    CapBar.refresh(1);
+    $('files').innerHTML = state.files.map(function (e, i) {
+      return '<div class="file' + (i === state.active ? ' on' : '') + '" data-i="' + i + '"><span class="nm" title="' + esc(e.name) + '">' + esc(e.name) + '</span><span class="hint">' + e.cap.source.toUpperCase() + '</span><button data-x="' + i + '" title="Remove">×</button></div>';
+    }).join('');
+  }
+  $('files').addEventListener('click', function (ev) {
+    var x = ev.target.getAttribute('data-x'); if (x !== null) { CapBar.models[1].remove(+x); return; }
+    var el = ev.target.closest('.file'); if (el) { state.active = +el.getAttribute('data-i'); state.cycle = 0; renderAll(); }
+  });
+  function renderSource() {
+    var e = cur(), c = e.cap, s = e.res.summary;
+    $('chSel').innerHTML = c.channels.map(function (ch, i) { return '<option value="' + i + '"' + (i === e.ch ? ' selected' : '') + '>' + esc(ch.name) + '</option>'; }).join('');
+    $('srcUnit').innerHTML = ICP.UNITS.map(function (u) { return '<option' + (u === e.srcUnit ? ' selected' : '') + '>' + u + '</option>'; }).join('');
+    var ch = c.channels[e.ch];
+    var note = [];
+    if (e.unitAssumed) note.push('No unit stored in this ' + c.source.toUpperCase() + ' file' + (ch.unitRaw ? ' (header says "' + esc(ch.unitRaw) + '")' : '') + ' &mdash; assuming <b>' + e.srcUnit + '</b> (PicoScope pressure-transducer default). Change “Source unit” if the probe was set up differently.');
+    (c.meta.notices || []).forEach(function (m) { note.push(esc(m)); });
+    if (c.meta.lengthField && c.meta.lengthField !== c.n) note.push('Header Length = ' + c.meta.lengthField.toLocaleString() + ' but the channel array holds ' + c.n.toLocaleString() + ' samples; all samples are used.');
+    $('srcNote').innerHTML = note.join('<br>'); $('srcNote').classList.toggle('hide', !note.length);
+    var rows = [['File', esc(e.name)], ['Format', c.source === 'mat' ? 'MATLAB v5 .mat' + (c.meta.compressedElements ? ' (compressed)' : '') : 'CSV'], ['Created by', esc(c.meta.header ? c.meta.header.replace(/,? Created on:.*/, '') : (c.meta.columns ? 'PicoScope CSV' : '–'))]];
+    if (c.meta.version) rows.push(['PicoScope version', esc(c.meta.version)]);
+    rows.push(['Samples', s.n.toLocaleString()], ['Sample interval', f(c.dt * 1e6, 3) + ' µs'], ['Sample rate', f(s.rate / 1000, 2) + ' kS/s'], ['Duration', f(s.duration, 3) + ' s'], ['Range', fu(s.min) + ' … ' + fu(s.max)], ['Parse time', f(c.loadMs, 0) + ' ms']);
+    $('capKv').innerHTML = rows.map(function (r) { return '<div>' + r[0] + '</div><div>' + r[1] + '</div>'; }).join('');
+    $('thr').value = f(U(e.res.threshold), 1); $('thrU').textContent = state.unit + (isFinite(e.thr) ? '' : ' (auto)');
+    $('gap').value = e.gap; $('smoothR').value = e.smooth; $('rateMode').value = e.rateMode;
+  }
+  function renderSummary() {
+    var s = cur().res.summary, h = function (t) { return '<div class="h">' + t + '</div><div class="h"></div>'; };
+    var r = h('Compression peaks') +
+      kv('Peaks detected', s.peakCount + ' (> ' + fu(cur().res.threshold, 1) + ')') + kv('Peak range', fu(s.peakMin) + ' – ' + fu(s.peakMax)) + kv('Peak median', fu(s.peakMedian)) + kv('Peak spread (σ)', fu(s.peakStd)) +
+      h('Crank speed') + kv('Median period', f(s.periodMedian * 1000, 1) + ' ms') + kv('Crank RPM (median period)', f(s.rpmFromMedianPeriod, 1)) + kv('Per-cycle RPM min / max', f(s.rpmMin, 1) + ' / ' + f(s.rpmMax, 1)) + kv('Speed variation (CV)', f(s.rpmCV, 2) + ' %') + kv('Max cycle-to-cycle Δ', f(s.rpmMaxStep, 1) + ' RPM') + kv('PicoScope 1/Δ would read', f(60 / s.periodMedian, 1) + ' cyc/min') +
+      h('Pockets (median of cycles)') + kv('Expansion pocket min', fu(s.expMinMedian) + ' · ' + inHg(s.expMinMedian)) + kv('Intake pocket min', fu(s.intakeMinMedian) + ' · ' + inHg(s.intakeMinMedian)) + kv('Exhaust plateau median', fu(s.exhMedMedian)) +
+      h('Tower symmetry (median)') + kv('Symmetry score', f(s.symScoreMedian, 1) + ' %') + kv('Expansion / compression area', f(s.areaRatioMedian * 100, 1) + ' %');
+    $('sumKv').innerHTML = r;
+  }
+  function kv(a, b) { return '<div>' + a + '</div><div>' + b + '</div>'; }
+  function renderOverview() {
+    var e = cur(), d = psiChannel(e), k = U(1), res = e.res;
+    var y = k === 1 ? d : scaleArr(d, k);
+    var regions = res.cycles.map(function (c, i) { return { x0: c.tS, x1: c.tE, color: i === state.cycle ? 'rgba(208,98,27,.10)' : (i % 2 ? 'rgba(20,33,46,.025)' : 'rgba(0,0,0,0)') }; });
+    P.ov.set({ xMin: e.cap.tStart, xMax: e.cap.tStart + e.cap.n * e.cap.dt, series: [{ y: y, x0: e.cap.tStart, dx: e.cap.dt, color: '#0b5cad', width: 1 }], regions: regions,
+      points: res.peaks.map(function (p, i) { return { x: e.cap.tStart + p * e.cap.dt, y: U(d[p]), color: '#d0621b', label: i < 60 ? String(i + 1) : '' }; }),
+      hlines: [{ y: U(res.threshold), color: '#a15c00', label: 'threshold' }], xLabel: 'Time (s)', yLabel: 'Pressure (' + state.unit + ')', keepView: P.ov._file === state.active });
+    P.ov._file = state.active; P.ov._y = y;
+  }
+  function tipOverview(x) {
+    var e = cur(); if (!e) return ''; var v = sampleAt(P.ov._y, e.cap.tStart, e.cap.dt, x);
+    var c = e.res.cycles.findIndex(function (c) { return x >= c.tS && x < c.tE; });
+    return 't = ' + x.toFixed(4) + ' s\nP = ' + f(v) + ' ' + state.unit + (c >= 0 ? '\nCycle ' + (c + 1) + ' · ' + f(e.res.cycles[c].rpm, 1) + ' RPM' : '');
+  }
+  function pickCycleAtTime(x) { var e = cur(); var c = e.res.cycles.findIndex(function (c) { return x >= c.tS && x < c.tE; }); if (c >= 0) { state.cycle = c; renderCycleSelect(); renderCycleDeps(); } }
+  function renderCycleSelect() {
+    var e = cur(), cs = e.res.cycles;
+    $('cycSel').innerHTML = cs.length ? cs.map(function (c, i) { return '<option value="' + i + '"' + (i === state.cycle ? ' selected' : '') + '>Cycle ' + (i + 1) + ' of ' + cs.length + ' · ' + c.tS.toFixed(3) + '–' + c.tE.toFixed(3) + ' s</option>'; }).join('') : '<option>No complete cycles</option>';
+  }
+  function renderCycleDeps() {
+    var e = cur(); if (!e) return; $('cycSel').value = state.cycle;
+    renderOverviewRegions(); renderCycle(); renderSym(); renderOverlay(); renderTable(); renderPV();
+  }
+  function renderOverviewRegions() { var e = cur(); if (!P.ov.data) return; P.ov.data.regions = e.res.cycles.map(function (c, i) { return { x0: c.tS, x1: c.tE, color: i === state.cycle ? 'rgba(208,98,27,.12)' : (i % 2 ? 'rgba(20,33,46,.03)' : 'rgba(0,0,0,0)') }; }); P.ov.draw(); }
+  var CYC = {};
+  function renderCycle() {
+    var e = cur(), c = e.res.cycles[state.cycle], st = state.step;
+    if (!c) { P.cy.set({ xMin: 0, xMax: 720, series: [] }); P.rt.set({ xMin: 0, xMax: 720, series: [] }); $('cycKv').innerHTML = '<div>Need at least 2 compression peaks for a cycle. Lower the threshold?</div><div></div>'; return; }
+    var d = psiChannel(e), r = ICP.resampleCycle(d, c.s, c.e, st), dp = ICP.derivative(r, st, e.smooth), ev = ICP.valveEvents(r, dp, st);
+    /* Cycle View window: start near the end of exhaust (330°) and span 720° so compression (peak at 720°) sits centred:
+       End of Exhaust → Intake → Compression → Power → Exhaust. Metrics/valve events still come from the peak-to-peak cycle. */
+    var S = ICP.CYCLE_VIEW_START, rw = ICP.resampleWindow(d, c.s, c.e, S, st), dw = ICP.derivative(rw, st, e.smooth), wx = function (x) { return x < S ? x + 720 : x; };
+    $('smoothV').textContent = e.smooth + '° window';
+    var k = U(1), rTime = e.rateMode === 'time', rk = rTime ? k * (720 / c.T) / 1000 : k;
+    CYC = { r: scaleArr(rw, k), dp: scaleArr(dw, rk), ev: ev, c: c, S: S, rUnit: state.unit + (rTime ? '/ms' : '/°') };
+    var regions = [{ x0: S, x1: 360, color: PH_COL[1], label: '', name: 'End of exhaust' }];
+    ICP.PHASES.forEach(function (p, i) { if (p.b <= S) regions.push({ x0: p.a + 720, x1: p.b + 720, color: PH_COL[i], label: p.label }); else if (p.a >= S) regions.push({ x0: p.a, x1: p.b, color: PH_COL[i], label: p.label }); else { regions.push({ x0: p.a + 720, x1: S + 720, color: PH_COL[i], label: p.label }); } });
+    regions.sort(function (a, b) { return a.x0 - b.x0; }); regions.forEach(function (r) { if (!r.name) r.name = r.label; });
+    var markers = ['EVO', 'EVC', 'IVO', 'IVC'].map(function (n, i) { return { x: wx(ev[n]), label: n + ' ' + Math.round(ev[n]) + '°', color: '#c2410c', row: (n === 'IVO') ? 1 : 0 }; });
+    markers.push({ x: 720, label: 'peak ≈ TDC', color: '#14212e', row: 1 });
+    var keep = P.cy._key === state.active + ':' + state.cycle + ':' + S, xt = []; for (var q = Math.ceil(S / 90) * 90; q <= S + 720; q += 90) xt.push(q);
+    var xf = function (t) { return ((t % 720) + 720) % 720 + '°'; };
+    P.cy.set({ xMin: S, xMax: S + 720, xTicks: xt, xFmt: xf, series: [{ y: CYC.r, x0: S + st / 2, dx: st, color: '#0b5cad', width: 1.6 }], regions: regions, markers: markers,
+      points: [{ x: wx(c.expMinDeg), y: U(c.expMin), label: 'exp. min', color: '#7c3aed' }, { x: wx(c.intakeMinDeg), y: U(c.intakeMin), label: 'int. min', color: '#0891b2' }],
+      hlines: [{ y: U(c.exhMed), color: '#6b7385', label: 'exh. plateau median' }], yLabel: 'Pressure (' + state.unit + ')', keepView: keep });
+    P.rt.set({ xMin: S, xMax: S + 720, xTicks: xt, xFmt: xf, series: [{ y: CYC.dp, x0: S + st / 2, dx: st, color: '#0f7b3f', width: 1.3 }], regions: regions.map(function (x) { return { x0: x.x0, x1: x.x1, color: x.color }; }), markers: markers.map(function (m) { return { x: m.x, color: m.color }; }),
+      xLabel: 'Crank angle (0° = compression peak ≈ TDC firing) · view starts at end of exhaust (' + S + '°) and spans 720°', yLabel: (rTime ? 'dP/dt' : 'dP/dθ') + ' (' + CYC.rUnit + ')', keepView: keep });
+    if (keep) { P.rt.view = P.cy.view; P.rt.draw(); }
+    P.cy._key = state.active + ':' + state.cycle + ':' + S;
+    var cells = [
+      ['Cycle time', f(c.tS, 3) + '–' + f(c.tE, 3) + ' s'], ['Period', f(c.T * 1000, 1) + ' ms'], ['Crank RPM', f(c.rpm, 1)], ['Peak', fu(c.peak)],
+      ['Expansion pocket min', fu(c.expMin) + ' · ' + inHg(c.expMin)], ['Intake pocket min', fu(c.intakeMin) + ' · ' + inHg(c.intakeMin)], ['Intake pocket median', fu(c.intakeMed) + ' · ' + inHg(c.intakeMed)], ['Exp. − intake vacuum Δ', fu(c.vacDelta) + ' · ' + inHg(c.vacDelta)],
+      ['Exhaust plateau avg', fu(c.exhMean)], ['Exhaust plateau median', fu(c.exhMed)], ['Exhaust plateau slope', f(U(c.exhSlope) * 100, 3) + ' ' + state.unit + '/100°'], ['Events EVO/EVC/IVO/IVC', ['EVO', 'EVC', 'IVO', 'IVC'].map(function (n) { return Math.round(ev[n]); }).join(' / ') + '°']
+    ];
+    $('cycKv').innerHTML = cells.map(function (x) { return kv(x[0], x[1]); }).join('');
+  }
+  function tipCycle(x) {
+    if (!CYC.r) return ''; var st = state.step, p = sampleAt(CYC.r, CYC.S + st / 2, st, x), q = sampleAt(CYC.dp, CYC.S + st / 2, st, x), xm = ((x % 720) + 720) % 720;
+    var ph = x < 360 ? { label: 'End of exhaust' } : ICP.PHASES.find(function (p) { return xm >= p.a && xm < p.b; });
+    return f(xm, 1) + '° (' + (ph ? ph.label : '') + (x >= 720 ? ', next cycle' : '') + ')\nt = ' + (CYC.c.tS + x / 720 * CYC.c.T).toFixed(4) + ' s\nP = ' + f(p) + ' ' + state.unit + '\nrate = ' + f(q, 3) + ' ' + CYC.rUnit;
+  }
+  var SYM = null;
+  function renderSym() {
+    var e = cur(), c = e.res.cycles[state.cycle]; if (!c) { P.sym.set({ xMin: 0, xMax: 90, series: [] }); $('symKv').innerHTML = ''; return; }
+    var s = c.sym, k = U(1); SYM = { l: scaleArr(s.left, k), r: scaleArr(s.right, k) };
+    P.sym.set({ xMin: 0, xMax: 90, xTicks: [0, 15, 30, 45, 60, 75, 90], xFmt: function (t) { return '±' + t + '°'; }, bands: [{ lo: SYM.r, hi: SYM.l, x0: 0, dx: 1, color: 'rgba(208,98,27,.12)' }],
+      series: [{ y: SYM.l, x0: 0, dx: 1, color: '#0b5cad', width: 1.8 }, { y: SYM.r, x0: 0, dx: 1, color: '#d0621b', width: 1.8 }], xLabel: 'Degrees from compression peak (cycle ' + (state.cycle + 1) + ' peak)', yLabel: 'Pressure (' + state.unit + ')' });
+    $('symKv').innerHTML = kv('Symmetry score', f(s.score, 1) + ' %') + kv('Expansion / compression area (0–90°)', f(s.areaRatio * 100, 1) + ' %') + kv('Mean flank Δ (L − R)', fu(s.meanDelta)) + kv('Flank Δ at 30° / 60° / 90°', f(U(s.d30), 1) + ' / ' + f(U(s.d60), 1) + ' / ' + f(U(s.d90), 1) + ' ' + state.unit);
+  }
+  function tipSym(x) { if (!SYM) return ''; var i = Math.round(x); if (i < 0 || i > 90) return ''; return '±' + i + '°\nleft ' + f(SYM.l[i]) + '  right ' + f(SYM.r[i]) + '\nΔ ' + f(SYM.l[i] - SYM.r[i]) + ' ' + state.unit; }
+  var OV = null;
+  function renderOverlay() {
+    var e = cur(), o = e.ovl, st = state.step; if (!o) { P.over.set({ xMin: 0, xMax: 720, series: [] }); $('ovKv').innerHTML = ''; return; }
+    var k = U(1); OV = { mean: scaleArr(o.mean, k), lo: scaleArr(o.min, k), hi: scaleArr(o.max, k), sel: o.all[state.cycle] ? scaleArr(o.all[state.cycle], k) : null };
+    var series = [{ y: OV.mean, x0: st / 2, dx: st, color: '#14212e', width: 1.6 }]; if (OV.sel) series.push({ y: OV.sel, x0: st / 2, dx: st, color: '#d0621b', width: 1 });
+    P.over.set({ xMin: 0, xMax: 720, xTicks: degTicks(90), xFmt: function (t) { return t + '°'; }, bands: [{ lo: OV.lo, hi: OV.hi, x0: st / 2, dx: st, color: 'rgba(47,143,255,.28)' }], series: series,
+      regions: ICP.PHASES.map(function (p, i) { return { x0: p.a, x1: p.b, color: PH_COL[i] }; }), xLabel: 'Crank angle (°), all ' + e.res.cycles.length + ' cycles', yLabel: 'Pressure (' + state.unit + ')', keepView: P.over._file === state.active });
+    P.over._file = state.active;
+    var s = e.res.summary, spread = 0; for (var i = 0; i < OV.hi.length; i++) spread = Math.max(spread, OV.hi[i] - OV.lo[i]);
+    $('ovKv').innerHTML = kv('Cycles overlaid', e.res.cycles.length) + kv('Peak pressure min / median / max', fu(s.peakMin) + ' / ' + fu(s.peakMedian) + ' / ' + fu(s.peakMax)) + kv('Peak mean ± σ', fu(s.peakMean) + ' ± ' + f(U(s.peakStd), 2)) + kv('Max band width (any °)', f(spread, 2) + ' ' + state.unit);
+  }
+  function tipOver(x) { if (!OV) return ''; var st = state.step; return f(x, 1) + '°\nmean ' + f(sampleAt(OV.mean, st / 2, st, x)) + '\nmin ' + f(sampleAt(OV.lo, st / 2, st, x)) + '  max ' + f(sampleAt(OV.hi, st / 2, st, x)) + ' ' + state.unit; }
+  function renderTable() {
+    var e = cur(), cs = e.res.cycles, u = state.unit;
+    var h = '<thead><tr><th>Cycle</th><th>Start (s)</th><th>Period (ms)</th><th>Crank RPM</th><th>Peak (' + u + ')</th><th>Exp. min (' + u + ')</th><th>Exp. min (inHg)</th><th>Exh. median (' + u + ')</th><th>Intake min (' + u + ')</th><th>Intake min (inHg)</th><th>Intake median (' + u + ')</th><th>Symmetry %</th><th>Exp/Comp area %</th></tr></thead><tbody>';
+    h += cs.map(function (c, i) { return '<tr data-c="' + i + '"' + (i === state.cycle ? ' class="sel"' : '') + '><td>' + (i + 1) + '</td><td>' + f(c.tS, 3) + '</td><td>' + f(c.T * 1000, 1) + '</td><td>' + f(c.rpm, 1) + '</td><td>' + f(U(c.peak)) + '</td><td>' + f(U(c.expMin)) + '</td><td>' + f(ICP.convert(c.expMin, 'psi', 'inHg'), 1) + '</td><td>' + f(U(c.exhMed)) + '</td><td>' + f(U(c.intakeMin)) + '</td><td>' + f(ICP.convert(c.intakeMin, 'psi', 'inHg'), 1) + '</td><td>' + f(U(c.intakeMed)) + '</td><td>' + f(c.sym.score, 1) + '</td><td>' + f(c.sym.areaRatio * 100, 1) + '</td></tr>'; }).join('');
+    $('cycTab').innerHTML = h + '</tbody>';
+  }
+  $('cycTab').addEventListener('click', function (ev) { var tr = ev.target.closest('tr[data-c]'); if (tr) { state.cycle = +tr.getAttribute('data-c'); renderCycleSelect(); renderCycleDeps(); } });
+  function renderCompare() {
+    var u = state.unit; $('cmpCard').classList.toggle('hide', state.files.length < 2);
+    var h = '<thead><tr><th>Capture</th><th>Cycles</th><th>RPM (median)</th><th>Speed CV %</th><th>Peak median (' + u + ')</th><th>Peak min–max</th><th>Δ vs best peak</th><th>Exp. min (' + u + ')</th><th>Intake min (' + u + ')</th><th>Exh. plateau (' + u + ')</th><th>Symmetry %</th><th>Exp/Comp area %</th></tr></thead><tbody>';
+    var best = Math.max.apply(null, state.files.map(function (e) { return e.res.summary.peakMedian || -Infinity; }));
+    h += state.files.map(function (e, i) { var s = e.res.summary; return '<tr data-f="' + i + '"' + (i === state.active ? ' class="sel"' : '') + '><td>' + esc(e.name) + '</td><td>' + e.res.cycles.length + '</td><td>' + f(s.rpmFromMedianPeriod, 1) + '</td><td>' + f(s.rpmCV, 2) + '</td><td>' + f(U(s.peakMedian)) + '</td><td>' + f(U(s.peakMin), 1) + '–' + f(U(s.peakMax), 1) + '</td><td>' + f(100 * (s.peakMedian - best) / best, 1) + ' %</td><td>' + f(U(s.expMinMedian)) + '</td><td>' + f(U(s.intakeMinMedian)) + '</td><td>' + f(U(s.exhMedMedian)) + '</td><td>' + f(s.symScoreMedian, 1) + '</td><td>' + f(s.areaRatioMedian * 100, 1) + '</td></tr>'; }).join('');
+    $('cmpTab').innerHTML = h + '</tbody>';
+  }
+  $('cmpTab').addEventListener('click', function (ev) { var tr = ev.target.closest('tr[data-f]'); if (tr) { state.active = +tr.getAttribute('data-f'); state.cycle = 0; renderAll(); } });
+  function renderPV() {
+    if (!$('pvOn').checked) return; var e = cur(); if (!e) return; var c = e.res.cycles[state.cycle]; if (!c) return;
+    var mm = $('pvU').value === 'in' ? 25.4 : 1, g = { bore: +$('pvBore').value * mm, stroke: +$('pvStroke').value * mm, rod: +$('pvRod').value * mm, cr: +$('pvCr').value };
+    if (!(g.bore > 0 && g.stroke > 0 && g.rod > g.stroke / 2 && g.cr > 1)) { $('pvKv').innerHTML = kv('Enter bore, stroke, rod (> stroke/2) and CR > 1', ''); return; }
+    var st = state.step, r = ICP.resampleCycle(psiChannel(e), c.s, c.e, st), atm = +$('atm').value || 14.7, k = U(1);
+    var xs = [], ys = [], lx = [], ly = [];
+    for (var i = 0; i < r.length; i++) { var th = (i + 0.5) * st, V = ICP.cylVolume(th, g), pa = r[i] + atm; xs.push(V); ys.push((r[i] + atm) * k); if (pa > 0) { lx.push(Math.log10(V)); ly.push(Math.log10(pa * k)); } }
+    var Vmin = ICP.cylVolume(0, g), Vmax = ICP.cylVolume(180, g);
+    // polytropic n on compression 600-690 deg and expansion 30-120 deg (log-log slope)
+    function slope(a, b) { var X = [], Y = []; for (var t = a; t < b; t += st) { var j = Math.round(t / st), pa = r[j] + atm; if (pa > 0) { X.push(Math.log10(ICP.cylVolume(t, g))); Y.push(Math.log10(pa)); } } var n = X.length, sx = 0, sy = 0, sxx = 0, sxy = 0; for (var q = 0; q < n; q++) { sx += X[q]; sy += Y[q]; sxx += X[q] * X[q]; sxy += X[q] * Y[q]; } return -(n * sxy - sx * sy) / (n * sxx - sx * sx); }
+    $('pvKv').innerHTML = kv('Swept volume (calc.)', f(Vmax - Vmin, 1) + ' cm³') + kv('Clearance volume (calc.)', f(Vmin, 1) + ' cm³') + kv('Polytropic n, compression 600–690°', f(slope(600, 690), 3)) + kv('Polytropic n, expansion 30–120°', f(slope(30, 120), 3));
+    var lt = function (t) { var v = Math.pow(10, t); return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); };
+    P.pv.set({ xMin: Vmin * 0.95, xMax: Vmax * 1.03, series: [{ xs: xs, ys: ys, color: '#0b5cad', width: 1.4 }], xLabel: 'Estimated cylinder volume (cm³)', yLabel: 'Abs. pressure (' + state.unit + 'a)' });
+    var lxMin = Math.min.apply(null, lx), lxMax = Math.max.apply(null, lx);
+    P.log.set({ xMin: lxMin - 0.02, xMax: lxMax + 0.02, series: [{ xs: lx, ys: ly, color: '#0f7b3f', width: 1.4 }], xFmt: lt, yFmt: lt, xLabel: 'log V (cm³)', yLabel: 'log P abs (' + state.unit + 'a)' });
+  }
+
+  /* ---------------- export ---------------- */
+  function exportCsv() {
+    var lines = [], q = function (s) { s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, u = state.unit;
+    lines.push('Diagnostic Tool Analyzer - In-Cylinder Pressure - CALCULATED values from capture (not OEM specs)');
+    lines.push('Generated,' + new Date().toISOString());
+    lines.push(''); lines.push(['File', 'Format', 'Samples', 'Sample interval (us)', 'Duration (s)', 'Peaks', 'Peak min (' + u + ')', 'Peak median (' + u + ')', 'Peak max (' + u + ')', 'Median period (ms)', 'Crank RPM (median period)', 'Speed CV %', 'Exp. min median (' + u + ')', 'Intake min median (' + u + ')', 'Exh. plateau median (' + u + ')', 'Symmetry median %', 'Exp/Comp area median %'].map(q).join(','));
+    state.files.forEach(function (e) { var s = e.res.summary; lines.push([e.name, e.cap.source, s.n, (e.cap.dt * 1e6).toFixed(4), s.duration.toFixed(4), s.peakCount, U(s.peakMin).toFixed(3), U(s.peakMedian).toFixed(3), U(s.peakMax).toFixed(3), (s.periodMedian * 1000).toFixed(2), s.rpmFromMedianPeriod.toFixed(2), s.rpmCV.toFixed(3), U(s.expMinMedian).toFixed(3), U(s.intakeMinMedian).toFixed(3), U(s.exhMedMedian).toFixed(3), s.symScoreMedian.toFixed(2), (s.areaRatioMedian * 100).toFixed(2)].map(q).join(',')); });
+    state.files.forEach(function (e) {
+      lines.push(''); lines.push(q('Per-cycle: ' + e.name));
+      lines.push(['Cycle', 'Start (s)', 'End (s)', 'Period (ms)', 'Crank RPM', 'Peak (' + u + ')', 'Exp. pocket min (' + u + ')', 'Exp. pocket min (inHg)', 'Exh. plateau avg (' + u + ')', 'Exh. plateau median (' + u + ')', 'Exh. slope (' + u + '/100deg)', 'Intake pocket min (' + u + ')', 'Intake pocket min (inHg)', 'Intake pocket median (' + u + ')', 'Exp-Intake vacuum delta (' + u + ')', 'Symmetry %', 'Exp/Comp area %', 'Flank delta 30deg (' + u + ')', 'Flank delta 60deg (' + u + ')'].map(q).join(','));
+      e.res.cycles.forEach(function (c, i) { lines.push([i + 1, c.tS.toFixed(5), c.tE.toFixed(5), (c.T * 1000).toFixed(2), c.rpm.toFixed(2), U(c.peak).toFixed(3), U(c.expMin).toFixed(3), ICP.convert(c.expMin, 'psi', 'inHg').toFixed(2), U(c.exhMean).toFixed(3), U(c.exhMed).toFixed(3), (U(c.exhSlope) * 100).toFixed(4), U(c.intakeMin).toFixed(3), ICP.convert(c.intakeMin, 'psi', 'inHg').toFixed(2), U(c.intakeMed).toFixed(3), U(c.vacDelta).toFixed(3), c.sym.score.toFixed(2), (c.sym.areaRatio * 100).toFixed(2), U(c.sym.d30).toFixed(3), U(c.sym.d60).toFixed(3)].join(',')); });
+    });
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = (cur().name.replace(/\.[^.]+$/, '') || 'capture') + '_in-cylinder_summary.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  /* ======================= TAB SWITCH ======================= */
+  $('tabs').addEventListener('click', function (ev) { var t = ev.target.getAttribute('data-tab'); if (t) setTab(+t); });
+  function setTab(t) {
+    state.tab = t; Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', +b.getAttribute('data-tab') === t); });
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (k) { $('tab' + k).classList.toggle('hide', t !== k); $('t' + k + 'Actions').classList.toggle('hide', t !== k); });
+    document.title = PAGE_NAMES[t] + ' · Diagnostic Tool Analyzer';
+    if (t === 1) Object.keys(P).forEach(function (k) { P[k].draw(); }); else if (t === 2) K.redraw(); else if (t === 3) { if (window.__W && window.__W.caps.length) window.__W.rebuild(); } else if (t === 5) { if (window.__F) window.__F.render(); } else if (t === 6) { if (window.__C6) window.__C6.render(); } else if (t === 7) { if (window.__V) window.__V.redraw(); } else if (t === 8 || t === 9) { if (window.DTA25) window.DTA25.shown(t); } else if (window.__T4) Object.keys(window.__T4.plots).forEach(function (k) { window.__T4.plots[k].draw(); });
+    (window.CS ? CS.all : []).forEach(function (x) { x.draw(); });
+    try { history.replaceState(null, '', t === 2 ? '#ckp' : t === 3 ? '#scope' : t === 4 ? '#powerstroke' : t === 5 ? '#fordids' : t === 6 ? '#can' : t === 7 ? '#csv' : t === 8 ? '#ignition' : t === 9 ? '#electronics' : '#cylinder'); } catch (e) { }
+    if (window.CapBar) CapBar.setPage(t);
+  }
+
+  /* ======================= Advanced Settings → Save / Load Preset (every tab) =======================
+     Web: JSON download + browser file picker. The desktop bridge swaps in native Save / Open dialogs (window.__PRESET.native). */
+  var PRESET = window.__PRESET = { native: null };
+  PRESET.tabName = function () { return { 1: 'In-Cylinder-Pressure', 2: 'CKP-CMP-Firing', 3: '8-Channel-Scope', 4: 'Power-Stroke-Diesel', 5: 'Ford-IDS', 6: 'CAN-Analysis', 7: 'CSV-Viewer', 8: 'Ignition-Analysis', 9: 'Electronics-Analysis' }[state.tab] || 'Scope-Analyzer'; };
+  PRESET.collect = function () {
+    var v = {};
+    document.querySelectorAll('input[id],select[id],textarea[id]').forEach(function (el) { if (el.type === 'file' || el.type === 'button' || el.type === 'submit' || /^cb[A-Z]/.test(el.id) || el.id === 't4Res' || el.id === 'c_studyRes' || el.id === 'f_recSel') return; v[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? { checked: el.checked } : { value: el.value }; });
+    return { kind: 'onsitepass-scope-analyzer-preset', version: 2, page: String(state.tab), page_name: PAGE_NAMES[state.tab], savedAt: new Date().toISOString(), controls: v, dtaZoom: Plot.zoomState() };
+  };
+  PRESET.apply = function (p) {
+    if (!p || p.kind !== 'onsitepass-scope-analyzer-preset') throw new Error('Not a Diagnostic Tool Analyzer preset file'); var n = 0;
+    Object.keys(p.controls || {}).forEach(function (id) { var el = $(id), c = p.controls[id]; if (!el || el.type === 'file') return; if ('checked' in c) { if (el.checked === c.checked) return; el.checked = c.checked; } else { if (el.value === c.value) return; el.value = c.value; } el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); n++; });
+    var tb = document.querySelector('#tabs button[data-tab="' + (p.page || p.tab) + '"]'); if (tb) tb.click(); if (p.dtaZoom) setTimeout(function () { Plot.zoomApply(p.dtaZoom); }, 50); return n;
+  };
+  PRESET.save = function () { if (PRESET.native) return PRESET.native.save(); var a = document.createElement('a'), d = new Date(); a.href = URL.createObjectURL(new Blob([JSON.stringify(PRESET.collect(), null, 1)], { type: 'application/json' })); a.download = 'DTA_' + PRESET.tabName() + '_' + d.toISOString().slice(0, 10) + '_preset.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
+  PRESET.load = function () { if (PRESET.native) return PRESET.native.load(); $('presetIn').click(); };
+  $('presetIn').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (!f) return; var r = new FileReader(); r.onload = function () { try { var n = PRESET.apply(JSON.parse(r.result)); PRESET.last = n; } catch (e) { alert('Preset: ' + (e.message || e)); } }; r.readAsText(f); };
+  document.addEventListener('click', function (ev) { var b = ev.target.closest && ev.target.closest('[data-preset]'); if (!b) return; var k = b.getAttribute('data-preset'); Promise.resolve(k === 'save' ? PRESET.save() : PRESET.load()).catch(function (e) { console.log('preset: ' + (e.message || e)); }); });
+  /* Study Resources ▾ header dropdowns: open the picked link in a new tab (no opener / referrer), then reset */
+  PRESET.openRes = function (sel) { var u = sel.value; sel.value = ''; if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener,noreferrer'); };
+  ['t4Res', 'c_studyRes'].forEach(function (id) { $(id).addEventListener('change', function () { PRESET.openRes(this); }); });
+
+  /* ======================= TAB 2: CKP / CMP / FIRING ======================= */
+  var CKP = window.CKP;
+  var K = { files: [], activeIdx: -1, cap: null, roles: [], res: null, kg: null, cycle: 0, opt: { polarity: 'auto', phase: 'auto', cyl: 'auto', idle: NaN, tdc: NaN }, plots: {}, stack: [] };
+  var CH_COL = { 'CKP': '#1f4e9c', 'Intake CMP': '#2a8c3a', 'Exhaust CMP': '#7a3db8', 'Single CMP': '#2a8c3a', 'Bank 1 Intake CMP': '#2a8c3a', 'Bank 1 Exhaust CMP': '#7a3db8', 'Bank 2 Intake CMP': '#0e7490', 'Bank 2 Exhaust CMP': '#b45309', 'Firing Sync': '#c0392b' };
+  function kp(id, opt) { return new Plot($(id), opt); }
+  K.plots.rpm = kp('k_pRpm', { height: 220, tip: function (x) { return K.tipRpm(x); }, onClick: function (x) { K.pickTime(x); } });
+  K.plots.prof = kp('k_pProf', { height: 230, tip: function (x) { return K.tipProf(x); } });
+  K.plots.acc = kp('k_pAcc', { height: 140, tip: function (x) { return K.tipProf(x); } });
+  K.plots.prof.links = [K.plots.acc]; K.plots.acc.links = [K.plots.prof];
+  K.plots.drift = kp('k_pDrift', { height: 200 });
+  K.plots.fireA = kp('k_pFireA', { height: 210 });
+  K.plots.fireD = kp('k_pFireD', { height: 210 });
+  K.redraw = function () { Object.keys(K.plots).forEach(function (k) { K.plots[k].draw(); }); K.stack.forEach(function (p) { p.draw(); }); };
+  function busy(on) { $('k_busy').style.display = on ? 'flex' : 'none'; }
+  function tick() { return new Promise(function (r) { setTimeout(r, 30); }); }
+  function fd(v, d) { return isFinite(v) ? (+v).toFixed(d === undefined ? 1 : d) : '–'; }
+  function banner(html, cls) { return '<div class="banner ' + (cls || '') + '">' + html + '</div>'; }
+
+  $('k_btnOpen').onclick = $('k_drop').onclick = function () { $('k_fileIn').click(); };
+  $('k_fileIn').onchange = function () { if (this.files.length) K.addFiles(Array.from(this.files)); this.value = ''; };
+  $('k_btnKg').onclick = function () { $('k_kgIn').click(); };
+  $('k_kgIn').onchange = function () { if (this.files[0]) K.loadKg(this.files[0]); this.value = ''; };
+  $('k_kgClear').onclick = function () { K.kg = null; $('k_kgClear').classList.add('hide'); $('k_kgInfo').textContent = 'KG cleared.'; K.renderAll(); };
+  $('k_btnPrint').onclick = function () { window.print(); };
+  $('k_btnTeeth').onclick = function () { download(CKP.toothTableCsv(K.res), base() + '_ckp-filled-tooth-table.csv'); };
+  $('k_btnCsv').onclick = function () { download(K.summaryCsv(), base() + '_ckp-cmp-firing_summary.csv'); };
+  window.addEventListener('beforeprint', function () { if (state.tab === 2) K.redraw(); });
+  function base() { return (K.cap && K.cap.fileName || 'capture').replace(/\.[^.]+$/, ''); }
+  function download(text, name) { var blob = new Blob([text], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+  /* streamed loader (Blob.slice 16 MB chunks → Float32Array); Smart Decimate (min/max envelope) above 150 MB unless "Full resolution" */
+  async function readCapture(file) { var t0p = performance.now(), cap = await ICP.readCaptureFile(file, { mode: 'full' }); noteRam(cap); if (window.DTAMemMon && DTAMemMon.noteParse) DTAMemMon.noteParse(performance.now() - t0p, file && file.name); return cap; }
+  function noteRam(cap) {
+    if (!$('ramBadge')) return; // v2.4 change 3: no resolution badge (always full resolution)
+    var b = $('ramBadge'), L = cap.meta && cap.meta.lowRam, mb = function (x) { return x >= 1073741824 ? (x / 1073741824).toFixed(2) + ' GB' : (x / 1048576).toFixed(0) + ' MB'; };
+    if (L) { b.textContent = 'Optional decimation ON: saved ' + mb(L.savedBytes) + ' (' + (L.fsIn / 1e6).toFixed(2) + ' MS/s → ' + (L.fsOut / 1e3).toFixed(0) + ' kS/s envelope)'; b.title = cap.fileName + ': ' + L.inSamples.toLocaleString() + ' → ' + L.outSamples.toLocaleString() + ' samples/ch, min/max envelope keeps peaks. You picked this optional mode — choose "Full resolution (default)" and reopen for every sample.'; b.classList.remove('hide'); }
+    else if (cap.meta && cap.meta.streamed) { b.textContent = 'Full resolution · ' + mb(cap.meta.sampleBytes || 0) + ' Float32'; b.title = cap.fileName + ' read in 16 MB Blob slices directly into Float32 arrays — full resolution, every sample kept.'; b.style.background = '#22374b'; b.classList.remove('hide'); }
+    if (L) b.style.background = '#0f7b3f';
+  }
+  function guess(cap) {
+    var feats = cap.channels.map(function (c) { var lv = CKP.levels(c.data); if (lv.flat) return { flat: true, edges: 0 }; var d = CKP.digitize(c.data, { lo: lv.lo, hi: lv.hi, minw: Math.max(1, Math.round(30e-6 / cap.dt)) }); return CKP.features(d, c.data.length, cap.dt, lv); });
+    return { feats: feats, roles: window.DTA ? DTA.suggestRoles(CKP.guessRoles(feats)) : CKP.guessRoles(feats) };
+  }
+  /* v2.3: several captures per page. K.files = [{ file, name, cap, feats, roles, types, cycle }]; K.cap / K.roles / K.feats always point at the selected one. */
+  K.useEntry = function (e) { K.cap = e.cap; K.feats = e.feats; K.roles = e.roles; K.cycle = e.cycle; K.opt.idle = NaN; };
+  K.stash = function () { var e = K.files[K.activeIdx]; if (e) e.cycle = K.cycle; };
+  K.addFiles = async function (list) {
+    busy(true); await tick(); var errs = [], added = false;
+    for (var i = 0; i < list.length; i++) {
+      var file = list[i];
+      try {
+        var cap = await readCapture(file), t1 = performance.now(), g = guess(cap);
+        K.stash(); var e = { file: file, name: file.name, cap: cap, feats: g.feats, roles: g.roles, types: [], cycle: -1 }; K.files.push(e); K.activeIdx = K.files.length - 1; K.useEntry(e); K.guessMs = performance.now() - t1; added = true;
+      } catch (err) { console.warn(err); errs.push('<b>' + esc(file.name) + '</b>: ' + esc(err.message || err)); }
+    }
+    try { if (added) await K.run(); } catch (err) { console.warn(err); errs.push(esc(err.message || err)); }
+    if (errs.length) $('k_banners').innerHTML = errs.map(function (m) { return banner(m, 'err'); }).join('');
+    busy(false); CapBar.refresh(2);
+  };
+  K.load = function (file) { return K.addFiles([file]); };
+  K.select = async function (i) {
+    if (!K.files[i]) return; K.stash(); K.activeIdx = i; K.useEntry(K.files[i]); busy(true); await tick();
+    try { await K.run(); } catch (err) { console.warn(err); $('k_banners').innerHTML = banner(esc(err.message || err), 'err'); }
+    busy(false); CapBar.refresh(2);
+  };
+  K.remove = function (i) {
+    if (!K.files[i]) return; var wasActive = i === K.activeIdx; K.files.splice(i, 1);
+    if (!K.files.length) { K.activeIdx = -1; K.cap = null; K.res = null; K.feats = null; K.roles = []; K.cycle = 0; K._ana = null; $('k_banners').innerHTML = ''; K.renderAll(); CapBar.refresh(2); return; }
+    if (wasActive) { K.activeIdx = -1; K.select(Math.min(i, K.files.length - 1)); } else { if (i < K.activeIdx) K.activeIdx--; CapBar.refresh(2); }
+  };
+  CapBar.register(2, { noun: 'capture',
+    items: function () { return K.files.map(function (e) { return { ref: e, name: e.name, sub: e.cap.channels.length + ' ch' }; }); },
+    active: function () { return K.activeIdx; }, add: function () { $('k_fileIn').click(); },
+    select: function (i) { K.select(i); }, remove: function (i) { K.remove(i); } });
+  K.run = async function () {
+    var t0 = performance.now(), o = K.opt;
+    K.res = CKP.analyze(K.cap, K.roles, { polarity: o.polarity, phase: o.phase === 'auto' ? undefined : +o.phase, cylinders: o.cyl === 'auto' ? NaN : +o.cyl, idleStart: o.idle });
+    K.res.ms = performance.now() - t0;
+    if (K.cycle < 0 || !K.res.cycles || K.cycle >= K.res.cycles.length) K.cycle = K.res.cycles ? K.res.cycles.reduce(function (b, c, i) { return c.t0 > K.res.idleT0 && b < 0 ? i : b; }, -1) : 0;
+    if (K.cycle < 0) K.cycle = 0;
+    if (K.kg) K.alignKg();
+    K.renderAll();
+  };
+  K.loadKg = async function (file) {
+    busy(true); await tick();
+    try {
+      var kg;
+      if (/\.csv$/i.test(file.name)) {
+        var txt = await file.text();
+        if (/^\s*role\s*,.*median/im.test(txt)) kg = { name: file.name, groups: parseCamCsv(txt) };
+      }
+      if (!kg) { var cap = await readCapture(file), g = guess(cap), r = CKP.analyze(cap, g.roles, {}); if (r.error) throw new Error(r.error); kg = { name: file.name, groups: [].concat.apply([], r.cams.map(function (c) { return c.groups.map(function (gr) { return { role: c.role, type: gr.type, med: gr.med }; }); })), spark: r.firingSummary && r.firingSummary.sparkIdle, prof: r.prof, profStep: r.profStep }; }
+      if (!kg.groups.length) throw new Error('No cam edges found in KG file');
+      K.kg = kg; $('k_kgClear').classList.remove('hide'); K.alignKg(); K.renderAll();
+    } catch (err) { console.warn(err); $('k_kgInfo').innerHTML = '<span class="flag">KG: ' + esc(err.message || err) + '</span>'; }
+    busy(false);
+  };
+  function parseCamCsv(txt) {
+    var lines = txt.split(/\r?\n/), hi = lines.findIndex(function (l) { return /role/i.test(l) && /median/i.test(l); }), hd = lines[hi].split(',').map(function (s) { return s.trim().toLowerCase(); });
+    var ir = hd.findIndex(function (h) { return /role/.test(h); }), ie = hd.findIndex(function (h) { return /edge|type/.test(h); }), im = hd.findIndex(function (h) { return /median/.test(h); }), out = [];
+    for (var i = hi + 1; i < lines.length; i++) { var p = lines[i].split(','); if (p.length <= im || !p[ir]) break; var v = parseFloat(p[im]); if (isFinite(v)) out.push({ role: p[ir].trim(), type: /ris/i.test(p[ie]) ? 'rise' : 'fall', med: v }); }
+    return out;
+  }
+  K.alignKg = function () { // choose 0 / 360 shift that best matches cam medians
+    if (!K.kg || !K.res || !K.res.cams) return; var best = 0, bs = Infinity;
+    [0, 360].forEach(function (sh) { var tot = 0, n = 0; K.res.cams.forEach(function (c) { c.groups.forEach(function (g) { var m = kgMatch(c.role, g.type, g.med, sh); if (m) { tot += Math.abs(m.d); n++; } }); }); if (n && tot / n < bs) { bs = tot / n; best = sh; } });
+    K.kg.shift = best; $('k_kgInfo').innerHTML = 'KG: <b>' + esc(K.kg.name) + '</b>' + (best ? ' (aligned +360°)' : '') + ' &middot; mean |Δ| ' + fd(bs, 2) + '°';
+  };
+  function kgMatch(role, type, med, sh) {
+    if (!K.kg) return null; sh = sh === undefined ? K.kg.shift || 0 : sh; var best = null;
+    K.kg.groups.forEach(function (g) { if (g.type !== type || (g.role !== role && K.kg.groups.some(function (x) { return x.role === role; }))) return; var d = CKP.mod(med - (g.med + sh) + 360, 720) - 360; if (Math.abs(d) < 40 && (!best || Math.abs(d) < Math.abs(best.d))) best = { kg: CKP.mod(g.med + sh, 720), d: d }; });
+    return best;
+  }
+
+  /* ---------- settings ---------- */
+  $('k_pol').onchange = function () { K.opt.polarity = this.value; rerun(); };
+  $('k_phase').onchange = function () { K.opt.phase = this.value; rerun(); };
+  $('k_cyl').onchange = function () { K.opt.cyl = this.value; rerun(); };
+  $('k_idle').onchange = function () { K.opt.idle = this.value === '' ? NaN : +this.value; rerun(); };
+  $('k_tdc').onchange = function () { K.opt.tdc = this.value === '' ? NaN : +this.value; K.renderFiring(); };
+  $('k_syn').onchange = function () { K.renderStack(); };
+  $('k_rawTime').onchange = function () { K.renderRpm(); };
+  $('k_rawProf').onchange = function () { K.renderProf(); };
+  $('k_cycSel').onchange = function () { K.cycle = +this.value; K.renderCycleDeps(); };
+  $('k_cPrev').onclick = function () { if (K.cycle > 0) { K.cycle--; K.renderCycleDeps(); } };
+  $('k_cNext').onclick = function () { if (K.res && K.cycle < K.res.cycles.length - 1) { K.cycle++; K.renderCycleDeps(); } };
+  $('k_roles').addEventListener('change', function (ev) { var i = ev.target.getAttribute('data-ch'); if (i === null) return; K.roles[+i] = ev.target.value; rerun(); });
+  async function rerun() { if (!K.cap) return; busy(true); await tick(); try { await K.run(); } catch (err) { console.warn(err); $('k_banners').innerHTML = banner(esc(err.message || err), 'err'); } busy(false); }
+  document.addEventListener('keydown', function (ev) { if (state.tab !== 2 || ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return; if (ev.key === 'ArrowLeft') $('k_cPrev').click(); if (ev.key === 'ArrowRight') $('k_cNext').click(); }, true);
+
+  /* ---------- rendering ---------- */
+  K.renderAll = function () {
+    var r = K.res, has = !!(K.cap && r && !r.error);
+    $('k_empty').classList.toggle('hide', !!K.cap); $('k_results').classList.toggle('hide', !has);
+    ['k_srcCard', 'k_setCard'].forEach(function (id) { $(id).classList.toggle('hide', !K.cap); }); $('k_sumCard').classList.toggle('hide', !has);
+    $('k_btnTeeth').disabled = $('k_btnCsv').disabled = $('k_btnPrint').disabled = !has;
+    if (!K.cap) return;
+    K.renderSource();
+    var b = '';
+    var nts = K.cap.meta.notices || []; if (nts.length) b += banner('<b>File note:</b> ' + nts.filter(function (m, i) { return nts.length === 1 || !/^Last MAT element/.test(m); }).map(esc).join(' ') + ' Read cleanly; analysis continues with the samples present.', 'info');
+    if (r.error) { $('k_banners').innerHTML = b + banner(esc(r.error), 'err'); return; }
+    if (r.wheel.warning) b += banner('<b>CKP edge warning:</b> ' + esc(r.wheel.warning));
+    if (r.phaseRule && /ambiguous/.test(r.phaseRule)) b += banner('720° phase: ' + esc(r.phaseRule) + '. Use the 720° phase setting if the cam/firing positions look 360° off.');
+    $('k_banners').innerHTML = b;
+    $('k_idle').value = r.idleT0.toFixed(2);
+    K.renderSummary(); K.renderRpm(); K.renderCycleSelect(); K.renderProf(); K.renderCam(); K.renderFiring(); K.renderCycleDeps();
+  };
+  K.renderSource = function () {
+    var c = K.cap, h = '';
+    c.channels.forEach(function (ch, i) {
+      var f = K.feats[i] || {}, r = K.res && K.res.digs ? K.res.digs[i] : null;
+      h += '<div><b>' + esc(ch.name) + '</b></div><div><select data-ch="' + i + '">' + CKP.ROLES.map(function (x) { return '<option' + (x === K.roles[i] ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>';
+      h += '<div class="f">' + (f.flat ? 'flat / no edges' : fd(f.edgesPerSec, 0) + ' edges/s · high ' + fd(f.highFrac * 100, 1) + ' % · ' + ch.data.length.toLocaleString() + ' samples') + (r && r.lv && isFinite(r.lv.lo) ? ' · thresholds ' + fd(r.lv.lo, 2) + '/' + fd(r.lv.hi, 2) + ' V' : '') + '</div>';
+    });
+    $('k_roles').innerHTML = h;
+    var rows = [['File', esc(c.fileName)], ['Format', c.source === 'mat' ? 'MATLAB v5 .mat' : 'CSV'], ['Created by', esc((c.meta.header || 'PicoScope CSV').replace(/,? Created on:.*/, ''))], ['Sample rate', fd(1 / c.dt / 1e6, 3) + ' MS/s'], ['Duration', fd(c.n * c.dt, 3) + ' s'], ['File size', fd(c.channels.reduce(function (a, ch) { return a + ch.data.byteLength; }, 0) / 1048576, 1) + ' MB of samples'], ['Parse / analyze', fd(c.loadMs, 0) + ' / ' + fd(K.res ? K.res.ms : NaN, 0) + ' ms']];
+    $('k_capKv').innerHTML = rows.map(function (x) { return kv(x[0], x[1]); }).join('');
+  };
+  K.renderSummary = function () {
+    var r = K.res, w = r.wheel, s = r.speed, h = function (t) { return '<div class="h">' + t + '</div><div class="h"></div>'; };
+    $('k_sumKv').innerHTML = h('Wheel') + kv('Detected wheel', '<b>' + w.label + '</b> (' + w.pitch + '°/tooth)') + kv('Edge used', w.polarity + (K.opt.polarity === 'auto' ? ' (auto)' : '')) + kv('Gap ratio (falling / rising)', fd(w.fall && w.fall.gapRatio, 2) + ' / ' + fd(w.rise && w.rise.gapRatio, 2) + '×') + kv('1st tooth after gap (fall / rise)', fd(w.fall && w.fall.postRatio, 2) + ' / ' + fd(w.rise && w.rise.postRatio, 2) + '×') + kv('Gaps found', s.gaps) + kv('Crank revs in capture', fd(s.revs, 1)) + kv('Synthetic teeth filled', r.fill.syn.length + ' (duty ' + fd(r.fill.duty * 100, 1) + ' %)') +
+      h('Speed') + kv('First full rev (cranking)', fd(s.firstRevRpm, 0) + ' RPM') + kv('Per-tooth min / max', fd(s.toothMin, 0) + ' / ' + fd(s.toothMax, 0) + ' RPM') + kv('Peak (flare) at', fd(s.toothMaxT, 2) + ' s') + kv('Steady median (' + (isFinite(r.idleT1) ? fd(r.idleT0, 2) + '–' + fd(r.idleT1, 2) + ' s' : 't > ' + fd(r.idleT0, 2) + ' s') + ')', '<b>' + fd(s.idleMedian, 0) + ' RPM</b>') + kv('720° phase rule', esc(r.phaseRule || 'manual'));
+  };
+  K.renderRpm = function () {
+    var r = K.res, raw = $('k_rawTime').checked, xs = Array.from(r.tF).slice(1), ys = Array.from(r.rpmF).slice(1), series = [];
+    if (raw) { var e = r.wheel.edges, xr = [], yr = []; for (var i = 1; i < e.length; i++) { xr.push(r.t0 + e[i] * r.dt); yr.push(r.rpmRaw[i]); } series.push({ xs: xr, ys: yr, color: '#9aa4ae', width: 1 }); }
+    series.push({ xs: xs, ys: ys, color: '#e0115f', width: 1.2 });
+    var regions = r.cycles.map(function (c, i) { return { x0: c.t0, x1: c.t1, color: i === K.cycle ? 'rgba(208,98,27,.14)' : (i % 2 ? 'rgba(20,33,46,.03)' : 'rgba(0,0,0,0)') }; });
+    regions.push({ x0: r.idleT0, x1: (isFinite(r.idleT1) ? r.idleT1 : r.tEnd), color: 'rgba(47,143,255,.06)', label: 'steady window' });
+    var pts = (r.firing || []).map(function (f) { return { x: f.t, y: f.rpm, color: '#c0392b', r: 2.5 }; });
+    K.plots.rpm.set({ xMin: r.t0, xMax: r.tEnd, series: series, regions: regions, points: pts, yMin: 0, xLabel: 'Time (s) — magenta = gap-filled per-tooth RPM' + (raw ? ', grey = raw CKP (false gap dips)' : '') + ', red dots = firing-sync sparks', yLabel: 'Crank RPM', keepView: K.plots.rpm._f === K.cap });
+    K.plots.rpm._f = K.cap;
+  };
+  K.tipRpm = function (x) { var r = K.res; if (!r) return ''; var i = CKP.lowerBound(r.tF, x); if (i < 1 || i >= r.tF.length) return ''; var c = r.C(r.fill.ang[i]); return 't = ' + x.toFixed(4) + ' s\n' + fd(r.rpmF[i], 0) + ' RPM (filled)\n' + fd(c, 1) + '° · ' + CKP.toothLabel(c, r.wheel.pitch); };
+  K.pickTime = function (x) { var r = K.res, i = r.cycles.findIndex(function (c) { return x >= c.t0 && x < c.t1; }); if (i >= 0) { K.cycle = i; K.renderCycleSelect(); K.renderCycleDeps(); } };
+  K.renderCycleSelect = function () {
+    var cs = K.res.cycles; $('k_cycSel').innerHTML = cs.length ? cs.map(function (c, i) { return '<option value="' + i + '"' + (i === K.cycle ? ' selected' : '') + '>Cycle ' + (i + 1) + ' of ' + cs.length + ' · ' + c.t0.toFixed(3) + ' s · ' + fd(c.rpm, 0) + ' RPM</option>'; }).join('') : '<option>No complete 720° cycle</option>';
+  };
+  K.renderCycleDeps = function () { if (!K.res || K.res.error) return; $('k_cycSel').value = K.cycle; K.renderRpmRegions(); K.renderStack(); };
+  K.renderRpmRegions = function () { var r = K.res, d = K.plots.rpm.data; if (!d) return; d.regions = r.cycles.map(function (c, i) { return { x0: c.t0, x1: c.t1, color: i === K.cycle ? 'rgba(208,98,27,.14)' : (i % 2 ? 'rgba(20,33,46,.03)' : 'rgba(0,0,0,0)') }; }).concat([{ x0: r.idleT0, x1: (isFinite(r.idleT1) ? r.idleT1 : r.tEnd), color: 'rgba(47,143,255,.06)', label: 'steady window' }]); K.plots.rpm.draw(); };
+  // bin one channel over the selected 720 window into min/max per BIN degrees
+  var BIN = 0.05;
+  function binChannel(data, r, cyc) {
+    var nb = Math.round(720 / BIN), lo = new Float32Array(nb).fill(NaN), hi = new Float32Array(nb).fill(NaN), fe = r.fill.edges, fa = r.fill.ang;
+    var s0 = Math.max(0, Math.floor(cyc.s0)), s1 = Math.min(data.length - 1, Math.ceil(cyc.s1)), j = Math.max(1, CKP.lowerBound(fe, s0));
+    for (var i = s0; i <= s1; i++) {
+      while (j < fe.length - 1 && fe[j] < i) j++;
+      var a = fa[j - 1] + (i - fe[j - 1]) / (fe[j] - fe[j - 1]) * (fa[j] - fa[j - 1]) - cyc.a0, b = Math.floor(a / BIN);
+      if (b < 0 || b >= nb) continue; var v = data[i];
+      if (!(lo[b] <= v)) lo[b] = v; if (!(hi[b] >= v)) hi[b] = v;
+    }
+    for (var k = 1; k < nb; k++) if (isNaN(lo[k])) { lo[k] = lo[k - 1]; hi[k] = hi[k - 1]; }
+    return { lo: lo, hi: hi };
+  }
+  function cycDeg(r, cyc, s) { return r.A(s) - cyc.a0; }
+  K.renderStack = function () {
+    var r = K.res, cyc = r.cycles[K.cycle], host = $('k_stack'); if (!cyc) { host.innerHTML = '<div class="hint">No complete 720° cycle in this capture.</div>'; return; }
+    var chans = K.roles.map(function (role, i) { return { role: role, i: i }; }).filter(function (x) { return x.role !== 'Unused'; });
+    var keepView = K.stack.length && K.stack[0].view && K.stack._n === chans.length ? K.stack[0].view.slice() : null;
+    host.innerHTML = ''; K.stack = []; var P0 = r.wheel.pitch;
+    chans.forEach(function (c, k) {
+      var div = document.createElement('div'); div.className = 'plot'; host.appendChild(div);
+      var last = k === chans.length - 1, pl = new Plot(div, { height: c.role === 'CKP' ? 150 : 112, tip: function (x) { return K.tipStack(x); } }); K.stack.push(pl);
+      var ch = K.cap.channels[c.i], env = binChannel(ch.data, r, cyc), col = CH_COL[c.role] || '#2a8c3a';
+      var series = [{ lo: env.lo, hi: env.hi, x0: 0, dx: BIN, color: col, width: 1 }], markers = [], dg = r.digs[c.i];
+      var ckpVR = c.role === 'CKP' && K.anaCap ? K.anaCap().channels[c.i] : null; ckpVR = !!(ckpVR && ckpVR.analogSrc);
+      if (c.role === 'CKP' && $('k_syn').checked && ckpVR) {
+        // analog VR CKP: smooth synthetic lobes resampled from the neighbouring real teeth (baseline / amplitude / phase matched)
+        CKP.analogGapTeeth(ch.data, r.fill, { pitch: P0, points: 32, angMin: cyc.a0 - 10, angMax: cyc.a0 + 730 }).forEach(function (g) {
+          var sx = [], sy = []; for (var q = 0; q < g.ang.length; q++) { sx.push(g.ang[q] - cyc.a0); sy.push(g.v[q]); }
+          series.push({ xs: sx, ys: sy, color: '#e0115f', width: 2.2, synVR: true });
+        });
+      } else if (c.role === 'CKP' && $('k_syn').checked) {
+        var hiV = dg.lv.H, loV = dg.lv.L, xs = [], ys = [];
+        r.fill.syn.forEach(function (sy) { var a1 = cycDeg(r, cyc, sy.act), a2 = cycDeg(r, cyc, sy.edge); if (a2 < -10 || a1 > 730) return; var act = r.wheel.polarity === 'falling' ? [hiV, loV] : [loV, hiV]; xs.push(a1 - 0.5, a1, a1, a2, a2, a2 + 0.5); ys.push(act[1], act[1], act[0], act[0], act[1], act[1]); xs.push(NaN); ys.push(NaN); });
+        // split on NaN into separate series
+        var cur2 = { xs: [], ys: [], color: '#e0115f', width: 2.2 }; for (var q = 0; q < xs.length; q++) { if (isNaN(xs[q])) { if (cur2.xs.length) series.push(cur2); cur2 = { xs: [], ys: [], color: '#e0115f', width: 2.2 }; } else { cur2.xs.push(xs[q]); cur2.ys.push(ys[q]); } }
+      }
+      if (/CMP/.test(c.role) && dg && dg.dig) {
+        [['rise', dg.dig.rise, '#2a8c3a', '↑'], ['fall', dg.dig.fall, '#7a3db8', '↓']].forEach(function (pr, pi) { for (var e = 0; e < pr[1].length; e++) { if (pr[1][e] < cyc.s0 || pr[1][e] > cyc.s1) continue; var a = cycDeg(r, cyc, pr[1][e]); markers.push({ x: a, color: pr[2], label: pr[3] + fd(a, 1) + '° ' + CKP.toothLabel(a, P0).replace(' + ', '+'), row: pi }); } });
+        if (K.kg) { var cam = r.cams.find(function (x) { return x.ch === c.i; }); if (cam) cam.groups.forEach(function (g) { var m = kgMatch(cam.role, g.type, g.med); if (m) markers.push({ x: m.kg, color: '#6b7385', dash: [2, 4] }); }); }
+      }
+      if (c.role === 'Firing Sync' && dg && dg.dig) {
+        (r.firing || []).forEach(function (f) { if (f.t < cyc.t0 || f.t > cyc.t1) return; var a0 = f.dwellDeg0, a1 = f.spark; markers.push({ x: a0, color: '#c0392b', label: 'dwell ↑ ' + fd(a0, 1) + '°', row: 0, dash: [2, 2] }); markers.push({ x: a1, color: '#c0392b', label: 'spark ↓ ' + fd(a1, 1) + '° ' + CKP.toothLabel(a1, P0).replace(' + ', '+'), row: 1 }); });
+      }
+      if (c.role === 'CKP') { [0, 360].forEach(function (g) { markers.push({ x: g, color: '#14212e', label: g ? 'tooth ' + (r.wheel.teeth + 1) + ' (rev 2)' : 'tooth 1', row: 0 }); }); }
+      (r.dips || []).forEach(function (d) { if (c.role === 'CKP') markers.push({ x: d, color: '#9a3412', dash: [1, 4] }); });
+      pl.set({ xMin: 0, xMax: 720, xTicks: degTicks(30), xFmt: function (t) { return t + '°'; }, xFmt2: last || c.role === 'CKP' ? function (t) { return 'T' + (Math.round(t / P0) % (2 * r.wheel.teeth) + 1); } : null, noX: !last && c.role !== 'CKP', series: series, markers: markers, yLabel: (c.role === 'CKP' ? 'CKP' : c.role.replace(' Sync', '')) + ' (V)', xLabel: last ? 'Crank degrees in 720° cycle · tooth numbers (teeth ' + (r.wheel.teeth - r.wheel.missing + 1) + '–' + r.wheel.teeth + ' / ' + (2 * r.wheel.teeth - r.wheel.missing + 1) + '–' + 2 * r.wheel.teeth + ' are the missing gap teeth)' : '' });
+    });
+    K.stack.forEach(function (p) { p.links = K.stack.filter(function (q) { return q !== p; }); if (keepView) { p.view = keepView.slice(); p.draw(); } });
+    K.stack._n = chans.length;
+  };
+  K.tipStack = function (x) { var r = K.res, cyc = r.cycles[K.cycle]; if (!cyc) return ''; var s = CKP.interp(cyc.a0 + x, r.fill.ang, r.fill.edges), rp = r.rpmF[CKP.lowerBound(r.fill.ang, cyc.a0 + x)]; return fd(x, 2) + '° · ' + CKP.toothLabel(CKP.mod(x, 720), r.wheel.pitch) + '\nt = ' + (r.t0 + s * r.dt).toFixed(5) + ' s\n' + fd(rp, 0) + ' RPM'; };
+  K.renderProf = function () {
+    var r = K.res, st = r.profStep, raw = $('k_rawProf').checked, S = 720 / r.cyl, series = [];
+    if (raw) series.push({ y: Float32Array.from(r.profRaw), x0: st / 2, dx: st, color: '#9aa4ae', width: 1.4 });
+    series.push({ y: Float32Array.from(r.prof), x0: st / 2, dx: st, color: '#14212e', width: 2 });
+    if (K.kg && K.kg.prof && K.kg.profStep === st) { var sh = Math.round((K.kg.shift || 0) / st), kp2 = new Float32Array(K.kg.prof.length); for (var i = 0; i < kp2.length; i++) kp2[i] = K.kg.prof[(i - sh + kp2.length) % kp2.length]; series.push({ y: kp2, x0: st / 2, dx: st, color: '#6b7385', width: 1, dash: [4, 3] }); }
+    var cols = ['rgba(253,226,226,.6)', 'rgba(226,236,253,.6)', 'rgba(228,247,228,.6)', 'rgba(255,243,214,.6)', 'rgba(237,228,255,.6)', 'rgba(224,247,250,.6)', 'rgba(250,232,214,.6)', 'rgba(236,236,236,.6)'];
+    var regions = []; (r.dips || []).forEach(function (d, k) { regions.push({ x0: d, x1: Math.min(720, d + S), color: cols[k % 8] }); if (d + S > 720) regions.push({ x0: 0, x1: d + S - 720, color: cols[k % 8] }); });
+    var markers = (r.dips || []).map(function (d) { return { x: d, color: '#9a3412', label: 'dip ' + fd(d, 0) + '°' }; });
+    if (r.firingSummary) markers.push({ x: r.firingSummary.sparkIdle, color: '#c0392b', label: 'spark ' + fd(r.firingSummary.sparkIdle, 1) + '°', row: 1 });
+    var keep = K.plots.prof._f === K.cap;
+    K.plots.prof.set({ xMin: 0, xMax: 720, xTicks: degTicks(30), xFmt: function (t) { return t + '°'; }, xFmt2: function (t) { return 'T' + (Math.round(t / st) % r.prof.length + 1); }, series: series, regions: regions, markers: markers, yLabel: 'Avg RPM', keepView: keep });
+    K.plots.acc.set({ xMin: 0, xMax: 720, xTicks: degTicks(30), xFmt: function (t) { return t + '°'; }, series: [{ y: Float32Array.from(r.accProf, function (v) { return v / 1000; }), x0: 0, dx: st, color: '#0f7b3f', width: 1.4 }], regions: regions, markers: markers.map(function (m) { return { x: m.x, color: m.color }; }), yLabel: 'Accel (kRPM/s)', xLabel: 'Crank degrees (shaded = estimated power stroke after each compression dip)', keepView: keep });
+    K.plots.prof._f = K.cap;
+    var spec = r.spectrum.filter(function (s) { return s.order >= 1; }).sort(function (a, b) { return b.amp - a.amp; });
+    $('k_profKv').innerHTML = kv('Estimated cylinders', '<b>' + r.cyl + '</b> (dominant speed order ' + fd(spec[0] && spec[0].order, 1) + '/rev' + (K.opt.cyl !== 'auto' ? ', manual' : '') + ')') + kv('Compression dips (cycle °)', r.dips.map(function (d) { return fd(d, 0) + '°'; }).join(', ')) + kv('Steady window', 't > ' + fd(r.idleT0, 2) + ' s · ' + r.speed.idleN + ' teeth') + kv('Speed swing (max − min of avg)', fd(Math.max.apply(null, r.prof) - Math.min.apply(null, r.prof), 1) + ' RPM') + (raw ? kv('Raw-CKP false gap dip', fd(Math.min.apply(null, Array.from(r.profRaw).filter(isFinite)), 0) + ' RPM (artifact)') : '');
+    var b = r.balance, h = '<thead><tr><th>Cycle</th>' + r.dips.map(function (d, k) { return '<th>Event ' + (k + 1) + ' @' + fd(d, 0) + '°' + (r.firingSummary && Math.abs(d - r.firingSummary.nextDip) < 1 ? ' (sync cyl)' : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    h += '<tr class="sel"><td>Median gain (RPM)</td>' + b.perCyl.map(function (g) { return '<td>' + fd(g, 1) + ' (' + fd(100 * g / b.median, 0) + ' %)</td>'; }).join('') + '</tr>';
+    h += b.rows.map(function (row) { return '<tr><td>' + (row.cycle + 1) + '</td>' + row.gains.map(function (g) { return '<td' + (g < 0.4 * b.median ? ' class="flag"' : '') + '>' + fd(g, 1) + '</td>'; }).join('') + '</tr>'; }).join('');
+    $('k_balTab').innerHTML = h + '</tbody>';
+  };
+  K.tipProf = function (x) { var r = K.res; if (!r) return ''; var st = r.profStep, b = Math.floor(x / st); if (b < 0 || b >= r.prof.length) return ''; return fd(x, 1) + '° · T' + (b + 1) + '\nfilled ' + fd(r.prof[b], 1) + ' RPM\nraw ' + fd(r.profRaw[b], 1) + ' RPM\naccel ' + fd(r.accProf[b] / 1000, 2) + ' kRPM/s'; };
+  K.renderCam = function () {
+    var r = K.res, P0 = r.wheel.pitch, kgOn = !!K.kg;
+    var h = '<thead><tr><th>Channel</th><th>Edge</th><th>n</th><th>Median °</th><th>Tooth</th><th>Min °</th><th>Max °</th><th>± stability</th><th>Early °</th><th>Steady °</th><th>Drift °</th><th>Slope °/s</th>' + (kgOn ? '<th>KG °</th><th>Δ vs KG</th>' : '') + '</tr></thead><tbody>';
+    r.cams.forEach(function (c) { c.groups.forEach(function (g) { var m = kgOn ? kgMatch(c.role, g.type, g.med) : null; h += '<tr><td>' + esc(c.name) + ' · ' + esc(c.role) + '</td><td>' + (g.type === 'fall' ? '↓ falling' : '↑ rising') + '</td><td>' + g.n + '</td><td><b>' + fd(g.med, 1) + '</b></td><td>' + CKP.toothLabel(g.med, P0) + '</td><td>' + fd(CKP.mod(g.min, 720), 1) + '</td><td>' + fd(CKP.mod(g.max, 720), 1) + '</td><td>±' + fd(g.stab, 2) + '</td><td>' + fd(CKP.mod(g.early, 720), 1) + '</td><td>' + fd(CKP.mod(g.late, 720), 1) + '</td><td>' + fd(g.drift, 2) + '</td><td>' + fd(g.slope, 3) + '</td>' + (kgOn ? '<td>' + (m ? fd(m.kg, 1) : '–') + '</td><td' + (m && Math.abs(m.d) > 3 ? ' class="flag"' : '') + '>' + (m ? (m.d > 0 ? '+' : '') + fd(m.d, 1) : '–') + '</td>' : '') + '</tr>'; }); });
+    $('k_camTab').innerHTML = h + '</tbody>';
+    var o = r.camOffset, kvs = '';
+    r.cams.forEach(function (c) { var f = c.groups.filter(function (g) { return g.type === 'fall'; }).map(function (g) { return g.med; }), sp = f.slice(1).map(function (v, i) { return v - f[i]; }); kvs += kv(esc(c.name) + ' (' + esc(c.role) + ')', c.perRev + ' falling edges / 720°' + (sp.length ? ' · spacing ' + sp.map(function (v) { return fd(v, 1); }).join(', ') + '°' : '')); });
+    if (o && r.cams.length >= 2) { kvs += kv(esc(r.cams[0].name) + ' − ' + esc(r.cams[1].name) + ' (falling)', fd(o.fall.median, 2) + '° median (p5 ' + fd(o.fall.p5, 2) + ', p95 ' + fd(o.fall.p95, 2) + ')') + kv(esc(r.cams[0].name) + ' − ' + esc(r.cams[1].name) + ' (rising)', fd(o.rise.median, 2) + '° median (p5 ' + fd(o.rise.p5, 2) + ', p95 ' + fd(o.rise.p95, 2) + ')'); }
+    var maxStab = Math.max.apply(null, [].concat.apply([], r.cams.map(function (c) { return c.groups.filter(function (g) { return g.type === 'fall'; }).map(function (g) { return g.stab; }); }))), maxDrift = Math.max.apply(null, [].concat.apply([], r.cams.map(function (c) { return c.groups.map(function (g) { return Math.abs(g.drift); }); })));
+    if (r.cams.length) kvs += kv('VVT drift verdict', (maxStab <= 1 && maxDrift <= 1 ? 'Stable: falling edges within ±' + fd(maxStab, 2) + '°, drift ≤ ' + fd(maxDrift, 2) + '° (phasers parked)' : '<span class="flag">Moving: up to ±' + fd(maxStab, 2) + '° / drift ' + fd(maxDrift, 2) + '°</span>'));
+    $('k_camKv').innerHTML = kvs || kv('No CMP channel assigned', '');
+    var series = [], pal = ['#2a8c3a', '#7a3db8', '#0b5cad', '#d0621b', '#0891b2', '#9a3412', '#64748b', '#be185d'], k = 0;
+    r.cams.forEach(function (c) { c.groups.forEach(function (g) { if (g.type !== 'fall') return; var md = median(g.degs); series.push({ xs: g.items.map(function (e) { return e.t; }), ys: g.degs.map(function (v) { return v - md; }), color: pal[k++ % pal.length], width: 1.2 }); }); });
+    K.plots.drift.set({ xMin: r.t0, xMax: r.tEnd, series: series, yMin: -1, yMax: 1, xLabel: 'Time (s) — falling cam edges, each relative to its median', yLabel: 'Δ cam edge (°)' });
+  };
+  function median(a) { return CKP.median(a); }
+  K.renderFiring = function () {
+    var r = K.res; if (!r || r.error) return; var fs = r.firingSummary, tdc = K.opt.tdc;
+    if (!fs) { $('k_fireKv').innerHTML = kv('No firing-sync channel assigned', ''); $('k_fireTab').innerHTML = ''; K.plots.fireA.set({ xMin: 0, xMax: 1, series: [] }); K.plots.fireD.set({ xMin: 0, xMax: 1, series: [] }); return; }
+    var P0 = r.wheel.pitch;
+    $('k_fireKv').innerHTML = kv('Sync pulses', fs.n + ' (every ' + fd(fs.spacing, 1) + '° median' + (fs.inverted ? ', inverted polarity' : '') + ')') + kv('Spark at steady (median)', '<b>' + fd(fs.sparkIdle, 1) + '°</b> = ' + CKP.toothLabel(fs.sparkIdle, P0)) + kv('Dwell first → last', fd(fs.dwellFirst, 2) + ' → ' + fd(fs.dwellLast, 2) + ' ms (steady median ' + fd(fs.dwellIdle, 2) + ' ms)') + (isFinite(fs.toNextDip) ? kv('Spark → next compression dip', fd(fs.toNextDip, 1) + '° before ' + fd(fs.nextDip, 0) + '° dip') : '') + (isFinite(tdc) ? kv('Timing (entered TDC ' + fd(tdc, 1) + '°)', '<b>' + fd(tdc - fs.sparkIdle, 1) + '° BTDC</b> steady') : kv('Timing', 'enter TDC angle for ° BTDC'));
+    var h = '<thead><tr><th>#</th><th>Spark t (s)</th><th>RPM</th><th>Charge start °</th><th>Spark °</th><th>Spark tooth</th><th>Dwell ms</th><th>Dwell °</th>' + (isFinite(tdc) ? '<th>° BTDC</th>' : '') + '</tr></thead><tbody>';
+    h += r.firing.map(function (f, i) { return '<tr><td>' + (i + 1) + '</td><td>' + f.t.toFixed(4) + '</td><td>' + fd(f.rpm, 0) + '</td><td>' + fd(f.dwellDeg0, 1) + '</td><td><b>' + fd(f.spark, 1) + '</b></td><td>' + CKP.toothLabel(f.spark, P0) + '</td><td>' + fd(f.dwellMs, 2) + '</td><td>' + fd(f.dwellDeg, 1) + '</td>' + (isFinite(tdc) ? '<td>' + fd(tdc - f.spark, 1) + '</td>' : '') + '</tr>'; }).join('');
+    $('k_fireTab').innerHTML = h + '</tbody>';
+    var t = r.firing.map(function (f) { return f.t; }), series = [{ xs: t, ys: r.firing.map(function (f) { return f.spark; }), color: '#c0392b', width: 1.6 }, { xs: t, ys: r.firing.map(function (f) { return f.dwellDeg0; }), color: '#d0621b', width: 1.2, dash: [4, 3] }];
+    var hl = isFinite(tdc) ? [{ y: tdc, color: '#14212e', label: 'TDC (entered)' }] : (isFinite(fs.nextDip) ? [{ y: fs.nextDip, color: '#9a3412', label: 'next compression dip (est.)' }] : []);
+    K.plots.fireA.set({ xMin: r.t0, xMax: r.tEnd, series: series, hlines: hl, points: r.firing.map(function (f) { return { x: f.t, y: f.spark, color: '#c0392b', r: 2.5 }; }), xLabel: 'Time (s) — solid = spark, dashed = coil charge start', yLabel: 'Cycle degrees' });
+    K.plots.fireD.set({ xMin: r.t0, xMax: r.tEnd, series: [{ xs: t, ys: r.firing.map(function (f) { return f.dwellMs; }), color: '#0b5cad', width: 1.6 }], points: r.firing.map(function (f) { return { x: f.t, y: f.dwellMs, color: '#0b5cad', r: 2.5 }; }), yMin: 0, xLabel: 'Time (s)', yLabel: 'Dwell (ms)' });
+  };
+  K.summaryCsv = function () {
+    var r = K.res, w = r.wheel, s = r.speed, L = [], q = function (x) { x = String(x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    L.push('Diagnostic Tool Analyzer - CKP / CMP / Firing - CALCULATED values from capture (not OEM specs)'); L.push('File,' + q(K.cap.fileName)); L.push('Generated,' + new Date().toISOString()); L.push('');
+    L.push('Item,Value'); [['Wheel', w.label], ['Edge used', w.polarity], ['Gap ratio falling', fd(w.fall && w.fall.gapRatio, 3)], ['Gap ratio rising', fd(w.rise && w.rise.gapRatio, 3)], ['First tooth after gap falling', fd(w.fall && w.fall.postRatio, 3)], ['First tooth after gap rising', fd(w.rise && w.rise.postRatio, 3)], ['Gaps', s.gaps], ['Crank revs', fd(s.revs, 2)], ['First rev RPM', fd(s.firstRevRpm, 1)], ['Per-tooth RPM min', fd(s.toothMin, 1)], ['Per-tooth RPM max', fd(s.toothMax, 1)], ['Steady window start (s)', fd(r.idleT0, 3)], ['Steady median RPM', fd(s.idleMedian, 1)], ['720 phase rule', r.phaseRule || 'manual'], ['Estimated cylinders', r.cyl], ['Compression dips (deg)', r.dips.map(function (d) { return fd(d, 1); }).join(' ')]].forEach(function (x) { L.push(q(x[0]) + ',' + q(x[1])); });
+    if (r.firingSummary) { var f = r.firingSummary; [['Sync pulses', f.n], ['Spark steady median (deg)', fd(f.sparkIdle, 2)], ['Spark tooth', CKP.toothLabel(f.sparkIdle, w.pitch)], ['Dwell first (ms)', fd(f.dwellFirst, 3)], ['Dwell last (ms)', fd(f.dwellLast, 3)], ['Spark to next dip (deg)', fd(f.toNextDip, 2)]].forEach(function (x) { L.push(q(x[0]) + ',' + q(x[1])); }); if (isFinite(K.opt.tdc)) L.push('Timing BTDC (entered TDC ' + K.opt.tdc + '),' + fd(K.opt.tdc - f.sparkIdle, 2)); }
+    L.push(''); L.push('Cam table'); L.push('role,edge,channel,n,median_deg,tooth,min_deg,max_deg,stability_pm_deg,early_deg,steady_deg,drift_deg,slope_deg_per_s');
+    r.cams.forEach(function (c) { c.groups.forEach(function (g) { L.push([c.role, g.type === 'fall' ? 'falling' : 'rising', c.name, g.n, g.med.toFixed(2), CKP.toothLabel(g.med, w.pitch), CKP.mod(g.min, 720).toFixed(2), CKP.mod(g.max, 720).toFixed(2), g.stab.toFixed(2), CKP.mod(g.early, 720).toFixed(2), CKP.mod(g.late, 720).toFixed(2), g.drift.toFixed(3), g.slope.toFixed(4)].map(q).join(',')); }); });
+    if (r.camOffset) { L.push(''); L.push('Cam offset (first CMP minus second CMP),median_deg,p5,p95'); ['fall', 'rise'].forEach(function (t) { var o = r.camOffset[t]; L.push(t + ',' + fd(o.median, 3) + ',' + fd(o.p5, 3) + ',' + fd(o.p95, 3)); }); }
+    L.push(''); L.push('Firing sync'); L.push('n,spark_time_s,rpm,charge_start_deg,spark_deg,spark_tooth,dwell_ms,dwell_deg' + (isFinite(K.opt.tdc) ? ',btdc_deg' : ''));
+    (r.firing || []).forEach(function (f, i) { L.push([i + 1, f.t.toFixed(5), fd(f.rpm, 1), f.dwellDeg0.toFixed(2), f.spark.toFixed(2), CKP.toothLabel(f.spark, w.pitch), f.dwellMs.toFixed(3), f.dwellDeg.toFixed(2)].concat(isFinite(K.opt.tdc) ? [(K.opt.tdc - f.spark).toFixed(2)] : []).map(q).join(',')); });
+    L.push(''); L.push('Per-tooth average RPM over 720 (steady window)'); L.push('cycle_deg_centre,tooth,filled_rpm,raw_ckp_rpm,accel_rpm_per_s');
+    for (var b = 0; b < r.prof.length; b++) L.push([(b * r.profStep + r.profStep / 2).toFixed(1), b + 1, fd(r.prof[b], 2), fd(r.profRaw[b], 2), fd(r.accProf[b], 0)].join(','));
+    L.push(''); L.push('Power balance (speed gain after each dip RPM)'); L.push(['cycle'].concat(r.dips.map(function (d) { return 'event_' + d.toFixed(0) + 'deg'; })).join(','));
+    r.balance.rows.forEach(function (row) { L.push([row.cycle + 1].concat(row.gains.map(function (g) { return fd(g, 2); })).join(',')); });
+    return L.join('\r\n');
+  };
+  window.__K = K;
+/*__STRIP_UI__*/
+/*__RAW_SCOPE__*/
+/*__TAB2X_UI__*/
+/*__TAB4_UI__*/
+/*__TAB5_UI__*/
+/*__TAB5_ENG_UI__*/
+/*__TAB3_UI__*/
+/*__TAB6_UI__*/
+/*__KG_REF__*/
+/*__TAB7_UI__*/
+/*__PACKAGE__*/
+/*__DTA_SHELL__*/
+/*__DTA_DISPLAY__*/
+/*__DTA_CKP__*/
+/*__DTA_ANIM__*/
+/*__DTA_COMPARE__*/
+/*__DTA25__*/
+  /* Tab 1 channel strip */
+  var T1S = CS.create('cs1', { plotHost: 'cs1plot', getCap: function () { var e = cur(); return e ? e.cap : null; }, getRpm: function () { var e = cur(), c = e && e.res && e.res.cycles[state.cycle]; return c ? c.rpm : NaN; } });
+  var T1R = RawScope.attach({ btn: 'btnRaw', section: '#tab1 > section', id: 'rs1', getCap: function () { var e = cur(); return e ? e.cap : null; } });
+  var renderAll1 = renderAll; renderAll = function () { renderAll1(); T1S.refresh(); T1R.refresh(); };
+  if (/^#ignition/i.test(location.hash)) setTab(8); else if (/^#electronics/i.test(location.hash)) setTab(9); else if (/^#csv/i.test(location.hash)) setTab(7); else if (/^#can/i.test(location.hash)) setTab(6); else if (/ckp/i.test(location.hash)) setTab(2); else if (/scope/i.test(location.hash)) setTab(3); else if (/powerstroke|diesel/i.test(location.hash)) setTab(4); else if (/fordids|ids/i.test(location.hash)) setTab(5);
+
+  window.__icpState = state; window.__P = P; window.__T1S = T1S;
+/*__MEM_RELEASE__*/
+/*__ELEC_BUFFERS__*/
+})();
+</script>
+<script id="card-collapse">
+/*__CARD_COLLAPSE__*/
+</script>
+</body>
+</html>

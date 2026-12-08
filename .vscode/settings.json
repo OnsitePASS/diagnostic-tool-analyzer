@@ -1,0 +1,5 @@
+{
+  "files.eol": "\n",
+  "files.exclude": { "**/__pycache__": true },
+  "search.exclude": { "index.html": true, "tests23/acorn.js": true }
+}
