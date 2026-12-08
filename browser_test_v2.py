@@ -75,7 +75,7 @@ with sync_playwright() as p:
     n = js("document.querySelectorAll('#f_plots [data-lx]').length"); lx = js("(()=>{const b=document.querySelector('#f_plots [data-lx]');return b?b.getAttribute('data-lx'):''})()")
     if lx: pg.click('#f_plots [data-lx="%s"]' % lx); pg.wait_for_timeout(400)
     chk('A5 Tab 5 × on a PID lane closes it', bool(lx) and js("document.querySelectorAll('#f_plots [data-lx]').length")==n-1, lx)
-    chk('v2.4 change 10: shared labeled Close button in the banner', pg.is_visible('#dtaClose') and pg.inner_text('#dtaClose').strip()=='Close'); js("DTAClose(5)"); pg.wait_for_timeout(400)
+    chk('v2.5.2 change 4: no Close button in the banner; the tab X clears a page instead', not pg.is_visible('#dtaClose') and js("!!document.getElementById('dtaTabX5')")); js("DTAClose(5)"); pg.wait_for_timeout(400)
     chk('C Close Session clears sessions; f_files/f_sum kept', js("window.__F.sessions.length===0&&!!document.getElementById('f_files')&&!!document.getElementById('f_sum')"))
     g = base64.b64encode(open(ddl('GENERIC~1'), 'rb').read()).decode()
     js("(b64)=>{const u=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const dt=new DataTransfer();dt.items.add(new File([u],'GENERIC~1.ddl'));const e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt});document.body.dispatchEvent(e)}", g)
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     js("DTAClose(5)")  # v2.4 change 10: shared Close button
 
     # ---------- D. Tab 6 CAN Analysis ----------
-    pg.click('#tabs button[data-tab="6"]'); pg.wait_for_timeout(100)
+    pg.click('#dtaOtherBtn'); pg.click('#tabs button[data-tab="6"]'); pg.wait_for_timeout(100)
     chk('D Tab 6 nav + title + hash', js("document.title.indexOf('CAN Analysis')===0") and js("location.hash")=='#can', js("document.title"))
     chk('D Phase 2 stubs present and disabled', js("['c_btnLive','c_btnGrok'].every(id=>document.getElementById(id).disabled)") and 'Live USB Streaming (SavvyCAN-FD-X2 — Phase 2)' in pg.inner_text('#c_btnLive') and 'Grok API Analysis (Phase 2)' in pg.inner_text('#c_btnGrok'))
     chk('D Advanced Settings: format + byte order', js("!!document.querySelector('#c_advCard #c_fmt')&&!!document.querySelector('#c_advCard #c_order')"))
@@ -138,7 +138,9 @@ with sync_playwright() as p:
     js("(()=>{const dt=new DataTransfer();dt.items.add(new File(['nothing useful here'],'junk.txt'));document.body.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}))})()"); pg.wait_for_timeout(300)
     chk('D unparseable file → clear error banner, no crash', not js("document.getElementById('c_err').classList.contains('hide')") and js("window.__C6.logs.length===2"), pg.inner_text('#c_err'))
     # every tab still renders its plots with toolbars and no errors when revisited
-    for t in '123456': pg.click('#tabs button[data-tab="%s"]' % t); pg.wait_for_timeout(150)
+    for t in '123456':
+        if t == '6': pg.click('#dtaOtherBtn')
+        pg.click('#tabs button[data-tab="%s"]' % t); pg.wait_for_timeout(150)
     b.close()
 chk('no console errors / warnings', not errs, errs[:5]); chk('no network requests', not reqs, reqs[:5])
 f = [c for c in checks if not c[1]]

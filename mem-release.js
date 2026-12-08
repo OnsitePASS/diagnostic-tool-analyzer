@@ -23,10 +23,14 @@
     function release(p) {
       softRelease(p); var n = 0, seen = new Set();
       roots(p).forEach(function (r) { n += dropPlots(r, 0, seen); });
+      if (p === 2) { /* 2.5.2: the per-cycle stack charts and side-by-side rotation charts are rebuilt per analysis; their tooltip closures hold the whole result, so remove them (Plot.sweep below drops the disconnected plots) */ (K.stack || []).forEach(function (pl) { try { pl.opt.tip = null; pl.opt.onView = null; pl.data = null; pl._f = null; } catch (e) {} }); K.stack = []; ['k_stack', 'k_rotSbsHost'].forEach(function (id) { var h = document.getElementById(id); if (h) h.innerHTML = ''; }); }
       if (p === 2) { K._ana = null; K._adFile2 = null; K._rotLast = null; K.rotRes = null; K.cap = null; K.res = null; K.feats = null; K.kg = null; }
       if (p === 4 && window.__T4) { var T4 = window.__T4; T4.cap = null; T4.res = null; }
       if (p === 8 && window.IgnUI && window.IgnUI.state && !items(8)) { var S8 = window.IgnUI.state; ['cap', 'res', 'feats', 'sugg'].forEach(function (k) { S8[k] = null; }); S8.pinned = []; }
       if (p === 8 && window.DTA25) { var IG = window.DTA25.pages[8]; if (IG) IG.pending = null; ['ig_status', 'ig_record', 'ig_modalBody', 'ig_coils'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.onclick = null; el.onchange = null; } }); }
+      /* 2.5.2: the channel strip keeps S.ch (every channel's raw samples) until it next refreshes with no capture; its tooltip closure then held the result */
+      var st = p === 1 ? window.__T1S : p === 2 ? K.strip : p === 4 ? window.__T4 && window.__T4.strip : null; if (st && st.refresh && !items(p)) { try { st.refresh(); } catch (e) { } if (st.S) { st.S.ch = []; st.S.capRef = null; } }
+      var rsv = p === 1 ? (typeof T1R !== 'undefined' ? T1R : null) : p === 2 ? K.raw : p === 4 ? window.__T4 && window.__T4.raw : null; if (rsv && rsv.drop && !items(p)) { try { rsv.drop(); } catch (e) { } }
       var root = pageEl(p); if (root) Array.prototype.forEach.call(root.querySelectorAll('canvas'), function (c) { if (c._tr) c._tr = null; if (c._f) c._f = null; });
       if (typeof Plot !== 'undefined' && Plot.sweep) Plot.sweep();
       var any = false; for (var q = 1; q <= PAGES; q++) if (items(q)) { any = true; break; }
