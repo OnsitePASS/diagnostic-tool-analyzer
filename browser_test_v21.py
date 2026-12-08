@@ -1,0 +1,172 @@
+# v2.1 UI (Update Queue items 22–31) — headless Chromium against the built index.html. Test captures are synthetic
+# (scope-analyzer-test/, can-samples/); nothing here is shipped.
+import glob, time, os
+from playwright.sync_api import sync_playwright
+SH = '/workspace/ids-inspect/review/shots/'; CS = '/workspace/ids-inspect/review/can-samples/'; T = '/workspace/scope-analyzer-test/'
+D = '/workspace/ids-inspect/extracted/'; ddl = lambda k: glob.glob(D + '*' + k + '.ddl')[0]
+os.makedirs(SH, exist_ok=True)
+errs, reqs, checks = [], [], []
+def chk(name, ok, got=''):
+    checks.append((name, bool(ok))); print(('PASS ' if ok else 'FAIL ') + name + (' | ' + str(got) if got != '' else ''))
+def wait_js(pg, expr, timeout=60000):
+    t = time.time()
+    while not pg.evaluate(expr):
+        if (time.time() - t) * 1000 > timeout: raise TimeoutError(expr)
+        pg.wait_for_timeout(50)
+def drag(pg, sel, x0f, y0f, x1f, y1f):
+    bb = pg.locator(sel).bounding_box(); pg.mouse.move(bb['x'] + bb['width'] * x0f, bb['y'] + bb['height'] * y0f); pg.mouse.down()
+    for k in range(1, 9): pg.mouse.move(bb['x'] + bb['width'] * (x0f + (x1f - x0f) * k / 8), bb['y'] + bb['height'] * (y0f + (y1f - y0f) * k / 8))
+    pg.mouse.up(); pg.wait_for_timeout(120)
+with sync_playwright() as p:
+    b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1440, 'height': 1000}, device_scale_factor=1)
+    pg.on('console', lambda m: errs.append(f'{m.type}: {m.text}') if m.type in ('error', 'warning') else None)
+    pg.on('pageerror', lambda e: errs.append(f'pageerror: {e}'))
+    pg.on('request', lambda r: reqs.append(r.url) if not r.url.startswith(('file:', 'data:', 'blob:')) else None)
+    pg.goto('file:///workspace/in-cylinder-reader/index.html'); js = pg.evaluate
+
+    # ================= Tab 4 =================
+    chk('30 Raw Scope cards hidden until toggled (all tabs)', js("['rs1','rs2','rs4'].every(id=>{const e=document.getElementById(id);return e && !e.offsetParent})"))
+    pg.click('#tabs button[data-tab="4"]'); pg.select_option('#p_eng', '6.0')
+    pg.set_input_files('#p_fileIn', T + 'ps60-cranking-injector.mat'); wait_js(pg, "window.__T4.res && window.__T4.res.readings && document.getElementById('p_busy') ? true : !!(window.__T4.res && window.__T4.res.readings)"); pg.wait_for_timeout(400)
+    N = js("__T4.res.readings.length")
+    # Item 24: full 720° slice range, initial view still the tooth-11 window
+    v = js("[__T4.plots.tim.full(), __T4.plots.tim.view, __T4.plots.ad.full(), __T4.plots.ad.view]")
+    chk('24 timing + A→D slices span −360…+360 (720°)', v[0] == [-360, 360] and v[2] == [-360, 360], v)
+    chk('24 initial views unchanged: timing −138…36 (tooth 11 ±), A→D −126…30', v[1] == [-138, 36] and v[3] == [-126, 30], v)
+    pg.click('#p_pTiming .ptb button[data-z="reset"]'); pg.wait_for_timeout(100)
+    chk('24 Reset zooms all the way out to the full 720°', js("__T4.plots.tim.range().join()==='-360,360' && __T4.plots.ad.range().join()==='-360,360'"), js("__T4.plots.tim.range()"))
+    js("__T4.plots.tim.setView(-200,-20,true)")
+    # Item 25: keepView across CMP event navigation
+    pg.click('#p_rNext'); pg.wait_for_timeout(120)
+    chk('25 ▶ next keeps zoom/pan on both linked charts', js("__T4.k===1 && __T4.plots.tim.range().join()==='-200,-20' && __T4.plots.ad.range().join()==='-200,-20'"), js("[__T4.k,__T4.plots.tim.range(),__T4.plots.ad.range()]"))
+    pg.click('#p_rPrev'); pg.wait_for_timeout(100); pg.select_option('#p_rSel', '2'); pg.wait_for_timeout(100)
+    chk('25 ◀ prev + dropdown keep the view too', js("__T4.k===2 && __T4.plots.tim.range().join()==='-200,-20'"), js("__T4.plots.tim.range()"))
+    pg.select_option('#p_eng', '6.4'); pg.wait_for_timeout(300)
+    chk('25 engine change resets to the focused tooth-11 window', js("__T4.plots.tim.view && __T4.plots.tim.view.join()==='-138,36'"), js("__T4.plots.tim.view"))
+    pg.select_option('#p_eng', '6.0'); pg.wait_for_timeout(300)
+    # Item 26: Play / Pause
+    chk('26 ▶ Play button sits next to ▶ (p_rNext)', js("document.getElementById('p_rNext').nextElementSibling.id==='p_rPlay' && document.getElementById('p_rPlay').textContent==='▶ Play'"))
+    js("__T4.plots.tim.setView(-150,0,true)"); pg.select_option('#p_rSel', '0'); pg.click('#p_rPlay'); pg.wait_for_timeout(1150)
+    st = js("[__T4.k, document.getElementById('p_rPlay').textContent, !!__T4.playing, document.getElementById('p_rSel').value, __T4.plots.tim.range().join()]")
+    chk('26 Play auto-steps every 0.5 s with zoom kept, shows ⏸ Pause', st[0] == 2 and st[1] == '⏸ Pause' and st[2] and st[3] == '2' and st[4] == '-150,0', st)
+    pg.click('#p_rPlay'); k1 = js("__T4.k"); pg.wait_for_timeout(700)
+    chk('26 clicking again pauses', js("!__T4.playing") and js("__T4.k") == k1 and js("document.getElementById('p_rPlay').textContent") == '▶ Play', k1)
+    pg.click('#p_rPlay'); pg.wait_for_timeout(300); pg.click('#p_rNext'); pg.wait_for_timeout(600)
+    chk('26 manual ▶ / ◀ / dropdown stops playback', js("!__T4.playing"))
+    js("__T4.k=__T4.res.readings.length-2; document.getElementById('p_rSel').value=__T4.k"); pg.click('#p_rPlay'); pg.wait_for_timeout(1300)
+    chk('26 stops automatically at the last event', js("!__T4.playing && __T4.k===__T4.res.readings.length-1 && document.getElementById('p_rPlay').textContent==='▶ Play'"), js("[__T4.k,__T4.res.readings.length]"))
+    pg.click('#p_rPlay'); pg.wait_for_timeout(250)
+    chk('26 Play at the last event restarts from event 1', js("__T4.k")<=1 and js("!!__T4.playing"), js("__T4.k")); pg.click('#p_rPlay')
+    # Item 27: injector / pulse sync window
+    chk('27 CMP-to-CKP timing card untouched (#p_pTiming still first plot card)', js("document.getElementById('p_pTiming').closest('.card').nextElementSibling.id==='p_injCard'"))
+    opts = js("[...document.getElementById('p_injCh').options].map(o=>o.value+':'+o.text)")
+    chk('27 sync source list = None (CMP peg default) + every channel', opts[0] == '-1:None (CMP peg default)' and len(opts) == 1 + js("__T4.cap.channels.length"), opts)
+    chk('27 default None: plot hidden, one-line prompt', js("document.getElementById('p_pInj').classList.contains('hide') && /None/.test(document.getElementById('p_injKv').textContent) && !__T4.res.injSync"))
+    pg.select_option('#p_injCh', '4'); pg.wait_for_timeout(400)
+    kv = js("document.getElementById('p_injKv').innerText")
+    chk('27 injector channel picked: 720° injector-locked view + stats', js("__T4.res.injSync && __T4.res.injSync.n>=5 && !document.getElementById('p_pInj').classList.contains('hide') && __T4.plots.inj.data.series.length===3 && __T4.plots.inj.full().join()==='-360,360'") and all(s in kv for s in ['Pulse count', 'Median pulse angle', 'Median pulse width', 'CMP-to-injector offset']), kv.replace('\n', ' · ')[:220])
+    chk('27 HEUI open/close pairs grouped by the 180° lockout', js("__T4.res.injSync.grouped>=__T4.res.injSync.n-1"), js("[__T4.res.injSync.n, __T4.res.injSync.grouped]"))
+    chk('27 CMP-to-CKP reading unchanged by the sync source', js("Math.abs(__T4.res.reading.R-11)<0.05"))
+    pg.locator('#p_injCard').screenshot(path=SH + 'v21-t4-injector-sync.png')
+    pg.select_option('#p_injCh', '-1'); pg.wait_for_timeout(300)
+    chk('27 back to None hides the view', js("document.getElementById('p_pInj').classList.contains('hide')"))
+    # Item 29: A→D checkboxes + drag
+    labs = js("[...document.querySelectorAll('#p_adToggles input')].map(i=>i.dataset.adlbl+':'+i.checked)")
+    chk('29 one checkbox per trace, all on', labs == ['CKP analog:true', 'CKP-O synth:true', 'CKP-O real:true', 'CMP analog:true', 'CMP-O synth:true', 'CMP-O real:true'], labs)
+    js("__T4.plots.ad.setView(-130,30,true)"); vw0 = js("__T4.plots.ad.range().join()")
+    pg.click('#p_adToggles input[data-adlbl="CKP analog"]'); pg.wait_for_timeout(150)
+    chk('29 unchecking hides that trace (view kept)', js("__T4.plots.ad.data.series.length===5 && !__T4.plots.ad.data.series.some(s=>s.lbl==='CKP analog')") and js("__T4.plots.ad.range().join()") == vw0, js("__T4.plots.ad.data.series.map(s=>s.lbl)"))
+    pg.click('#p_adToggles input[data-adlbl="CKP analog"]'); pg.wait_for_timeout(150)
+    chk('29 re-checking brings it back', js("__T4.plots.ad.data.series.length===6"))
+    drag(pg, '#p_pAd canvas', 0.30, 0.20, 0.60, 0.20)
+    chk('29 Move traces OFF: drag is still Box Zoom, offsets untouched', js("__T4.plots.ad.range().join()") != vw0 and js("Object.keys(__T4.adOff).length") == 0, js("__T4.plots.ad.range()"))
+    js("__T4.plots.ad.setView(-130,30,true)"); pg.click('#p_adDrag'); vw1 = js("__T4.plots.ad.range().join()")
+    y0 = js("__T4.plots.ad.data.series.map(s=>s.b)")
+    drag(pg, '#p_pAd canvas', 0.5, 0.12, 0.5, 0.55)
+    y1 = js("__T4.plots.ad.data.series.map(s=>s.b)"); moved = js("Object.keys(__T4.adOff)")
+    chk('29 Move traces ON: dragging moves the nearest trace vertically only', len(moved) == 1 and js("__T4.plots.ad.range().join()") == vw1 and sum(1 for a, c in zip(y0, y1) if abs(a - c) > 1e-6) == 1 and min(y1) < max(y0), [moved, [round(a, 2) for a in y0], [round(c, 2) for c in y1]])
+    pg.click('#p_rNext'); pg.wait_for_timeout(150)
+    chk('29 trace position persists across CMP events', js("Object.keys(__T4.adOff).length===1 && __T4.plots.ad.data.series.some(s=>Math.abs(s.b-__T4.adOff[s.lbl])<1e-9)"))
+    pg.click('#p_adReset'); pg.wait_for_timeout(120); pg.click('#p_adDrag')
+    chk('29 Reset restores default lanes', js("Object.keys(__T4.adOff).length===0 && __T4.plots.ad.data.series[0].b>__T4.plots.ad.data.series[5].b"))
+    # Item 28: right-edge labels (now inside the plot) + table wording
+    chk('28 A→D trace names drawn inside the plot (traceLabels), no right-edge points', js("__T4.plots.ad.data.traceLabels.length===6 && !(__T4.plots.ad.data.points||[]).length"))
+    chk('28 CKP-O synth matches (0.48-pitch both-edge rule)', js("/^\\d+\\/\\d+$/.test(document.querySelector('#p_adTab tr:nth-child(2) td:nth-child(3)').textContent)"), js("document.querySelector('#p_adTab tr:nth-child(2)').innerText"))
+    pg.locator('#p_pAd').screenshot(path=SH + 'v21-t4-ad-labels.png')
+    # 0 matched (real CMP-O present but far away) vs no real CMP-O mapped
+    js("(()=>{const c=__T4.cap.channels[3],d=c.data,o=new Float32Array(d.length),sh=Math.round(0.05/__T4.cap.dt);for(let i=0;i<d.length;i++)o[i]=d[Math.max(0,i-sh)];__T4._cmpo=d;c.data=o;__T4.run()})()"); pg.wait_for_timeout(300)
+    row = js("[...document.querySelectorAll('#p_adTab tr')].map(r=>r.innerText).find(t=>/^CMP-O synth/.test(t))||''")
+    chk('28 real CMP-O present but 0 matches → "0 matched edges (check analog CMP threshold/polarity)"', '0 matched edges (check analog CMP threshold/polarity)' in row, row)
+    js("__T4.cap.channels[3].data=__T4._cmpo; __T4.roles[3]='Unused'; __T4.run()"); pg.wait_for_timeout(300)
+    row = js("[...document.querySelectorAll('#p_adTab tr')].map(r=>r.innerText).find(t=>/^CMP-O synth/.test(t))||''")
+    chk('28 no real CMP-O mapped → "no real CMP-O channel to compare"', 'no real CMP-O channel to compare' in row, row)
+    js("__T4.roles[3]='CMP-O'; __T4.run()"); pg.wait_for_timeout(300)
+    # Item 22: headline when the median passes but some events fail
+    js("""(()=>{const r=__T4.res,c=__T4.cap.channels[3],d=Float32Array.from(c.data),ck=r.ck,used=r.readings.map(x=>x.gapIdx),g=ck.gaps.slice(1).find(q=>used.indexOf(q)<0),j=g-13,s=Math.round((ck.centers[j]+ck.negEnd[j])/2),p=Math.round(ck.pitchS[j]);for(let i=s-2*p;i<s;i++)d[i]=5;__T4._d3=c.data;c.data=d;__T4.run()})()"""); pg.wait_for_timeout(400)
+    vt = js("document.getElementById('p_verdict').innerText")
+    chk('22 median PASS + some events out of spec → "✖ FAULT (n of N events out of spec)"', js("__T4.res.reading.pass") and ('✖ FAULT (1 of %d events out of spec)' % js("__T4.res.readings.length")) in vt, vt.split('\n')[0][:140])
+    js("__T4.cap.channels[3].data=__T4._d3; __T4.run()"); pg.wait_for_timeout(300)
+    chk('22 clean capture headline stays ✔ PASS', js("document.getElementById('p_verdict').innerText.indexOf('✔ PASS')===0"))
+    # Item 30: Raw Scope on Tab 4
+    pg.click('#p_btnRaw'); pg.wait_for_timeout(300)
+    chk('30 Tab 4 Raw Scope: analysis cards hidden, clean scope shown', js("document.querySelector('#tab4 > section').classList.contains('rs-on') && !document.getElementById('p_results').offsetParent && !!document.getElementById('rs4').offsetParent && document.getElementById('p_btnRaw').classList.contains('on')"))
+    chk('30 every channel plotted, time axis in seconds, no markers / regions / banners', js("(()=>{const d=__T4.raw.plot.data;return d.series.length===__T4.cap.channels.length && !(d.markers||[]).length && !(d.regions||[]).length && /Time \\(s\\)/.test(d.xLabel) && !document.getElementById('p_banners').offsetParent && !document.getElementById('p_verdict').offsetParent})()"))
+    pg.locator('#rs4').screenshot(path=SH + 'v21-t4-raw-scope.png')
+    pg.click('#rs4_ch input[data-rsch="4"]'); pg.wait_for_timeout(150)
+    chk('30 per-channel show/hide', js("__T4.raw.plot.data.series.length===__T4.cap.channels.length-1"))
+    pg.select_option('#rs4_mode', 'overlay'); pg.wait_for_timeout(150)
+    chk('30 Overlaid mode plots raw volts (k=1, b=0)', js("__T4.raw.plot.data.series.every(s=>s.k===1&&s.b===0) && __T4.raw.plot.data.yLabel==='V'"))
+    pg.select_option('#rs4_mode', 'stacked'); pg.wait_for_timeout(150)
+    pg.click('#rs4 .ptb button[data-z="in"]'); pg.wait_for_timeout(100)
+    chk('30 zoom +/−/Box Zoom/Reset toolbar works', js("!!__T4.raw.plot.view"), js("__T4.raw.plot.view"))
+    tip = js("__T4.raw.plot.opt.tip(0.5)")
+    chk('30 hover readout: time + volts per visible channel', tip.startswith('t = 0.500000 s') and tip.count('\n') == js("__T4.raw.plot.data.series.length"), tip.replace('\n', ' · '))
+    pg.click('#rs4_move'); b0 = js("__T4.raw.plot.data.series.map(s=>s.b)"); drag(pg, '#rs4_plot canvas', 0.5, 0.15, 0.5, 0.45); b1 = js("__T4.raw.plot.data.series.map(s=>s.b)")
+    chk('30 vertical drag-to-reposition', sum(1 for a, c in zip(b0, b1) if abs(a - c) > 1e-6) == 1, [b0, b1]); pg.click('#rs4_move')
+    pg.click('#rs4_close'); pg.wait_for_timeout(200)
+    chk('30 Back to analysis restores the cards (state kept), Raw Scope card hidden', js("!document.querySelector('#tab4 > section').classList.contains('rs-on') && !!document.getElementById('p_results').offsetParent && !document.getElementById('rs4').offsetParent && !!__T4.res && !__T4.res.error"))
+
+    # ================= Tab 1 / Tab 2 Raw Scope =================
+    pg.click('#tabs button[data-tab="1"]'); pg.set_input_files('#fileIn', '/workspace/in-cylinder-reader-test/sample-in-cylinder.mat'); pg.wait_for_timeout(2500)
+    pg.click('#btnRaw'); pg.wait_for_timeout(300)
+    chk('30 Tab 1 Raw Scope uses the already-loaded capture', js("document.querySelector('#tab1 > section').classList.contains('rs-on') && !!document.getElementById('rs1').offsetParent && document.querySelectorAll('#rs1_ch input').length>0"), js("document.querySelectorAll('#rs1_ch input').length"))
+    pg.locator('#rs1').screenshot(path=SH + 'v21-t1-raw-scope.png'); pg.click('#btnRaw'); pg.wait_for_timeout(150)
+    chk('30 Tab 1 toggle back', js("!document.querySelector('#tab1 > section').classList.contains('rs-on')"))
+    pg.click('#tabs button[data-tab="2"]'); pg.set_input_files('#k_fileIn', '/workspace/ckp-cmp-test/ckp-cmp-sync.mat'); wait_js(pg, "window.__K.cap && window.__K.res"); pg.wait_for_timeout(600)
+    pg.click('#k_btnRaw'); pg.wait_for_timeout(300)
+    chk('30 Tab 2 Raw Scope', js("document.querySelector('#tab2 > section').classList.contains('rs-on') && __K.raw.plot.data.series.length===__K.cap.channels.length"), js("__K.raw.plot.data.series.length"))
+    pg.click('#k_btnRaw'); pg.wait_for_timeout(150)
+
+    # ================= Item 23: ∫ dt in every Math Channels builder =================
+    r = js("['#cs1','#cs2','#w_mb','#cs4','#f_mb','#mBuilder6'].map(h=>{const e=document.querySelector(h),op=e&&e.querySelector('[data-mbk=op]');if(!op)return h+':missing';const o=[...op.options].map(x=>x.value);return o[o.indexOf('deriv')+1]==='integ'&&op.options[o.indexOf('integ')].text==='∫ dt'?'ok':h+':'+o.join(',')})")
+    chk('23 ∫ dt right after d/dt in all 6 builders', all(x == 'ok' for x in r), r)
+    pg.click('#tabs button[data-tab="3"]'); pg.set_input_files('#w_fileIn', T + 'synthetic-8ch.mat'); wait_js(pg, "window.__W.traces.length===8"); pg.wait_for_timeout(300)
+    js("document.querySelectorAll('#tab3 details').forEach(d=>d.open=true)")
+    pg.select_option('#w_mOp', 'integ'); pg.wait_for_timeout(80)
+    chk('23 ∫ dt disables Second Ch (unary)', js("document.getElementById('w_mB').disabled"))
+    js("document.getElementById('w_mName').value=''; document.getElementById('w_mAddS').click()"); pg.wait_for_timeout(400)
+    chk('23 Tab 3: ∫ dt math channel created (INT_<ch>, integ(...))', js("__W.maths.some(m=>/^INT_/.test(m.id) && /integ\\(/.test(m.def.expr) && m.data && isFinite(m.data[m.data.length-1]))"), js("__W.maths.map(m=>[m.id,m.def.expr])"))
+    js("document.querySelector('#w_mOp').value='deriv'; document.querySelector('#w_mOp').dispatchEvent(new Event('change',{bubbles:true}))")
+    pg.click('#tabs button[data-tab="5"]'); pg.wait_for_timeout(100)
+    pg.set_input_files('#f_fileIn', ddl('DATALOGGER~0')); wait_js(pg, "window.__F.sessions.length>=1 && document.querySelectorAll('#f_plots canvas').length>0", 60000); pg.wait_for_timeout(500)
+    js("document.querySelectorAll('#tab5 details').forEach(d=>d.open=true)")
+    pg.select_option('#f_mA', 'MAF'); pg.select_option('#f_mOp', 'integ'); js("document.getElementById('f_mName').value=''; document.getElementById('f_mAdd').click()"); pg.wait_for_timeout(300)
+    mm = js("(()=>{const m=__F.maths.find(m=>m.id==='INT_MAF');return m?[m.id,m.def.type,m.def.expr,m.label]:null})()")
+    chk('23 Tab 5: ∫ dt routes through expr integ(...) → INT_MAF', mm and mm[1] == 'expr' and mm[2] == 'integ(MAF)' and mm[3] == '∫MAF dt', mm)
+
+    # ================= Item 31: Tab 6 CAN =================
+    pg.click('#tabs button[data-tab="6"]'); pg.wait_for_timeout(100)
+    fin = 'c_fileIn'
+    pg.set_input_files('#' + fin, CS + 'picoscope_j1939_split_ascii.csv'); pg.wait_for_timeout(1500)
+    bt = js("document.getElementById('tab6').innerText")
+    chk('31 ASCII PicoScope export → clear "re-export in Hex" message in Tab 6', 'PicoScope ASCII export detected' in bt and 'Hex format' in bt, [l for l in bt.split('\n') if 'ASCII' in l][:1])
+    pg.set_input_files('#' + fin, CS + 'picoscope_j1939_split_hex.csv'); pg.wait_for_timeout(2500)
+    bt = js("document.getElementById('tab6').innerText")
+    chk('31 J1939 split-column HEX loads (18F23200 / 18FFE000 IDs listed)', '18F23200' in bt and '18FFE000' in bt and '20305' in bt.replace(',', ''), [l for l in bt.split('\n') if 'frames' in l.lower()][:2])
+
+    chk('no console errors / warnings', not errs, errs[:5])
+    chk('no network requests (CSP connect-src none, offline)', not reqs, reqs[:5])
+    b.close()
+fails = [c for c in checks if not c[1]]
+print('\n%d/%d v2.1 browser checks passed' % (len(checks) - len(fails), len(checks)))
+raise SystemExit(1 if fails else 0)
