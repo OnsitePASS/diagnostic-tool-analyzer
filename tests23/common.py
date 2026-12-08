@@ -31,6 +31,7 @@ def new_page(p, w=1500, h=1000, hash_=''):
     return pg
 
 def goto_page(pg, n):
+    if n >= 6 and pg.query_selector('#dtaOtherBtn') and not pg.is_visible('#tabs button[data-tab="%d"]' % n): pg.click('#dtaOtherBtn'); pg.wait_for_timeout(80)  # 2.5.2: Other Tools menu
     pg.click('#tabs button[data-tab="%d"]' % n); pg.wait_for_timeout(120)
 
 def load_page(pg, n, files=None):
@@ -46,3 +47,10 @@ SNAP_JS = """() => { const o = {tab: __icpState.tab, pages: {}, vins: {}};
  o.math = {1:(__T1S.S.maths||[]).map(m=>m.id), 2:__K.strip.S.maths.map(m=>m.id), 3:__W.maths.map(m=>m.id), 4:__T4.strip.S.maths.map(m=>m.id), 5:__F.maths.map(m=>m.id), 6:__C6.maths.map(m=>m.sid), 7:__V.files.map(f=>f.derived.map(d=>d.id))};
  o.kg = Object.keys(__KG.db.entries); return o; }"""
 def snap(pg): return pg.evaluate(SNAP_JS)
+
+
+def vin_fill(pg, v):
+    """2.5.2: VIN + Decode live in a 'VIN ▾' popover on the compact bar; open it, then fill the same #cbVin field."""
+    if not pg.is_visible('#cbVin'):
+        pg.click('#dtaVinBtn')
+    pg.fill('#cbVin', v)
