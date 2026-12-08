@@ -32,7 +32,7 @@ open(R + '/truncated.scopepkg', 'wb').write(raw[:len(raw) // 2]); open(R + '/tru
 o, s = data_off('manifest.json'); m = raw[o:o + s]; i = m.index(b'"format": 1'); b = bytearray(raw); b[o + i + len(b'"format": ')] = ord('2'); open(R + '/newer.scopepkg', 'wb').write(bytes(b))
 b = bytearray(raw); i = m.index(b'onsitepass-scope-analyzer-package'); b[o + i + 2] = ord('X'); open(R + '/kind-edited.scopepkg', 'wb').write(bytes(b))
 o2, _ = data_off('onsitepass-scope-package'); patched(R + '/marker-edited.scopepkg', o2 + 3, lambda v: v ^ 0x20)
-b = bytearray(raw); i = m.index(b'"appVersion": "2.5.0-pre"'); b[o + i + len(b'"appVersion": "2.')] = ord('9'); open(R + '/manifest-appversion-edited.scopepkg', 'wb').write(bytes(b))  # allowed? app version alone is informational
+b = bytearray(raw); i = m.index(b'"appVersion": "2.5.1"'); b[o + i + len(b'"appVersion": "2.')] = ord('9'); open(R + '/manifest-appversion-edited.scopepkg', 'wb').write(bytes(b))  # allowed? app version alone is informational
 expect = {
  'plain.zip': 'NOT_PKG', 'plain-renamed.scopepkg': 'NOT_PKG', 'log.csv': 'NOT_PKG', 'capture.mat': 'NOT_PKG', 'log-renamed.scopepkg': 'NOT_PKG', 'empty.scopepkg': 'NOT_PKG', 'notes.scopepkg': 'NOT_PKG',
  'fake-marker.scopepkg': 'NOT_PKG', 'archive.tar.gz': 'NOT_PKG', 'archive-renamed.scopepkg': 'NOT_PKG', 'marker-edited.scopepkg': 'NOT_PKG', 'kind-edited.scopepkg': 'NOT_PKG',

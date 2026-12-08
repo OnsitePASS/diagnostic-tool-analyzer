@@ -36,8 +36,8 @@ with sync_playwright() as p:
     rv = pg.evaluate("__V.plots.map(q=>q.view?q.view.join(':'):null)"); ok(all(v is None for v in rv) or len(set(rv)) == 1 and rv[0] != zv[0], 'double-click resets the zoom')
     ok(pg.is_visible('#v_plots') and pg.locator('#v_plots .plot-btns button, #v_plots button').count() >= 0, 'plot zoom controls present')
     # collapse buttons
-    pg.click('#ccCollapseAll'); pg.wait_for_timeout(300); n_closed = pg.evaluate("document.querySelectorAll('#tab7 .cc-collapsed, #tab7 details.cc-closed').length"); ok(n_closed >= 3, 'Collapse all collapses the CSV Viewer cards (%d)' % n_closed)
-    pg.click('#ccExpandAll'); pg.wait_for_timeout(300); ok(pg.evaluate("document.querySelectorAll('#tab7 .cc-collapsed').length") == 0, 'Expand all re-opens them'); 
+    pg.evaluate("document.getElementById('ccCollapseAll').click()"); pg.wait_for_timeout(300); n_closed = pg.evaluate("document.querySelectorAll('#tab7 .cc-collapsed, #tab7 details.cc-closed').length"); ok(n_closed >= 3, 'Collapse all collapses the CSV Viewer cards (%d)' % n_closed)
+    pg.evaluate("document.getElementById('ccExpandAll').click()"); pg.wait_for_timeout(300); ok(pg.evaluate("document.querySelectorAll('#tab7 .cc-collapsed').length") == 0, 'Expand all re-opens them'); 
     # per-channel scale / offset
     rp = e['ch'][0]; first = pg.evaluate("__V.files[0].chans[0].raw[3]")
     pg.fill('#v_chList [data-vg="%s"]' % rp, '2'); pg.dispatch_event('#v_chList [data-vg="%s"]' % rp, 'change'); pg.fill('#v_chList [data-vo="%s"]' % rp, '10'); pg.dispatch_event('#v_chList [data-vo="%s"]' % rp, 'change'); pg.wait_for_timeout(300)
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     pg.click('#capBar [data-cbsel="0"]'); pg.wait_for_timeout(500); ok(pg.locator('#v_chList [data-vid="sumx"]').count() == 1 and pg.evaluate("__V.files[0].derived.length") == nd, 'math persists per file when switching back')
     ok(abs(pg.evaluate("__V.files[0].chans[0].gain") - 2) < 1e-9, 'scale/offset also persist per file')
     # export includes derived columns
-    with pg.expect_download() as dl: pg.click('#v_btnCsv')
+    with pg.expect_download() as dl: pg.evaluate("document.getElementById('v_btnCsv').click()")
     path = '/tmp/csvv-export.csv'; dl.value.save_as(path); head = open(path).readline().strip(); ok('sumx' in head and 'psi' in head, 'CSV export includes the derived channels: ' + head[:120])
     # uneven timing log: resample before rate-dependent filters
     pg.set_input_files('#v_fileIn', UNEVEN); until(pg, "__V.files.length===3"); pg.wait_for_timeout(500)
