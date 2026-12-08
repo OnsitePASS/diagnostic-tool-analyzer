@@ -1,0 +1,48 @@
+<main id="tab6" class="hide">
+<aside>
+  <div class="card noprint hide" id="c_logCard">
+    <h2>CAN log <span class="sp"></span><span class="hint" id="c_logInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div id="c_files" class="files"></div>
+  </div>
+  <div class="card hide" id="c_idCard">
+    <h2>CAN Message IDs <span class="sp"></span><span class="hint" id="c_idCount" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="row"><input id="c_search" placeholder="filter hex ID (e.g. 7E8) / bus" style="flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:6px"><label class="chk"><input type="checkbox" id="c_onlyChg"> changing only</label></div>
+    <div class="cs-closed hide" id="c_closed"></div>
+    <div id="c_chList" class="ch-stack"><div class="hint">Import a SavvyCAN <code>.csv</code>, Vector <code>.asc</code>, or PEAK <code>.trc</code> log to extract arbitration IDs and data packets.</div></div>
+  </div>
+  <div class="card hide" id="c_mathCard">
+    <h2>Math Channels</h2>
+    <div id="mBuilder6"></div>
+    <div id="c_mList" class="ch-stack"></div>
+    <div class="hint">Signals are resampled onto a common time base (zero-order hold — a CAN value holds until its next frame) before math. Same CSP-safe parser as every other page (no eval).</div>
+  </div>
+  <div class="card noprint phase2" id="c_phase2">
+    <h2>Phase 2 <span class="sp"></span><span class="p2tag">Not active</span></h2>
+    <div class="row"><button id="c_btnLive" disabled style="width:100%;text-align:left" title="Phase 2 — not active yet. Phase 1 is file import only.">🔌 Live USB Streaming (SavvyCAN-FD-X2 — Phase 2)</button></div>
+    <div class="row"><button id="c_btnGrok" disabled style="width:100%;text-align:left" title="Phase 2 — not active yet.">✨ Grok API Analysis (Phase 2)</button></div>
+    <div class="hint">Phase 1 = captured log files only. Live gs_usb streaming (desktop app, hardware listen-only) and optional AI analysis are queued follow-ons. This page never connects to the internet.</div>
+  </div>
+  <details class="card dsk-adv noprint" id="c_advCard"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset" id="c_presetSlot"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+    <div class="adv-sec"><h3>CAN decoding</h3>
+      <div class="row"><label>Log format</label><select id="c_fmt"><option value="auto">Auto (SavvyCAN CSV / ASC / TRC / CSV)</option><option value="savvy">SavvyCAN CSV</option><option value="csv">Generic CSV (CarDAQ / PicoScope / other)</option><option value="asc">Vector ASC</option><option value="trc">PEAK TRC</option></select></div>
+      <div class="row"><label>Byte order</label><select id="c_order"><option value="intel">Intel (little-endian)</option><option value="motorola">Motorola (big-endian)</option></select></div>
+      <div class="row"><label>Bus bitrate</label><select id="c_baud"><option value="500000">500 kbps (HS-CAN)</option><option value="250000">250 kbps (J1939)</option><option value="125000">125 kbps (MS-CAN)</option><option value="1000000">1 Mbps</option></select><span class="hint">for the bus-load estimate</span></div>
+      <div class="row"><label>Math time base</label><select id="c_mathDt"><option value="auto">Auto (fastest signal)</option><option value="0.001">1 ms</option><option value="0.01">10 ms</option><option value="0.1">100 ms</option></select></div>
+      <div class="row"><label>Table rows</label><select id="c_tblMax"><option value="200">200</option><option value="500" selected>500</option><option value="2000">2000</option></select></div>
+    </div>
+  </details>
+</aside>
+<section>
+  <details class="card chkbar hide" id="c_checksCard"><summary id="c_checksSum" title="Click to expand the bus checks">Bus checks — ready</summary><div id="c_checks" style="margin-top:8px"></div></details>
+  <div id="c_err" class="banner err hide"></div>
+  <div id="c_empty" class="card"><div style="padding:30px 10px;text-align:center;color:var(--mut)"><b style="color:var(--ink)">CAN Analysis Workspace</b><br><br>Import a captured CAN bus log with <b>Import CAN log…</b> above (or drop it anywhere on this window): SavvyCAN <code>.csv</code>, CarDAQ-Plus 3 / PicoScope serial-decode / generic <code>.csv</code>, Vector <code>.asc</code> or PEAK <code>.trc</code> (CAN 2.0A/B and CAN FD).<br><span class="hint">Message IDs and data packets are extracted locally; tick bytes or decode bit-fields on an ID card to plot them, then build math channels. Nothing is uploaded.</span></div></div>
+  <div id="c_workspace" class="hide">
+    <div class="card"><h2>CAN Signal Plots <span class="sp"></span><span class="hint" id="c_plotInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div id="c_plotEmpty" class="hint">Expand an ID card on the left and tick a byte (B0, B1 …) or decode a bit-field signal to plot it here. × closes a lane.</div>
+      <div id="c_plots" class="stack"></div></div>
+    <div class="card"><h2>Extracted Message IDs &amp; Data Packets <span class="sp"></span><select id="c_tblId" class="noprint" style="font-size:12px;text-transform:none;letter-spacing:0"></select></h2>
+      <div class="tablewrap" id="c_msgTable"></div><div class="hint" id="c_tblInfo"></div></div>
+  </div>
+</section>
+</main>

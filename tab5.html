@@ -1,0 +1,55 @@
+<main id="tab5" class="hide">
+<aside>
+  <div class="card hide" id="f_chCard">
+    <h2>PIDs <span class="sp"></span><span class="hint" id="f_chCount" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="row"><input id="f_search" placeholder="search mnemonic / description" style="flex:1;min-width:120px;padding:4px 6px;border:1px solid var(--line);border-radius:6px"><label class="chk"><input type="checkbox" id="f_onlyOn"> enabled only</label></div>
+    <div class="row" id="f_groups"></div>
+    <div id="f_chList" style="max-height:560px;overflow:auto"></div>
+  </div>
+  <div class="card hide" id="f_mathCard">
+    <h2>Math Channels</h2>
+    <div id="f_mb"></div>
+    <details class="hint"><summary>Functions &amp; variables</summary><div id="f_fnHelp" class="mono" style="white-space:normal"></div></details>
+    <div id="f_eng"></div>
+    <div id="f_mList"></div>
+    <div class="hint">Math runs on the common time base, on the processed (filtered / shifted / scaled) channels. Same CSP-safe expression parser as the 8 Channel Scope page (no eval).</div>
+  </div>
+  <details class="card dsk-adv noprint" id="adv5"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+  <div class="adv-sec hide" id="f_tbCard">
+    <h3>Common time base <span class="tag ex">Resampled</span></h3>
+    <div class="row"><label>Rate</label><select id="f_rate"><option value="auto">Auto (median poll)</option><option value="0.02">50 Hz</option><option value="0.05">20 Hz</option><option value="0.1">10 Hz</option><option value="0.2">5 Hz</option><option value="0.5">2 Hz</option><option value="1">1 Hz</option></select>
+      <label>Interp.</label><select id="f_interp"><option value="linear">Linear</option><option value="zoh">Zero-order hold (step)</option></select></div>
+    <div class="row"><label>Gap break</label><input type="number" id="f_gap" value="10" min="0" step="1" style="width:60px"><span class="hint">× median poll interval (0 = never)</span></div>
+    <div class="hint" id="f_gridInfo"></div>
+  </div>
+  </details>
+</aside>
+<section>
+  <div id="f_info" class="card hide noprint">
+    <h2>Session details <span class="sp"></span><span class="hint" id="f_perf" style="text-transform:none;letter-spacing:0"></span><button id="f_infoX" title="Close" style="padding:0 7px">×</button></h2>
+    <div class="kv" id="f_sum"></div>
+    <div class="hint" style="margin-top:8px"><b>Loaded recordings</b> (click to switch · × to remove)</div>
+    <div id="f_files" class="files"></div>
+  </div>
+  <div id="f_empty" class="card"><div style="padding:30px 10px;text-align:center;color:var(--mut)"><b style="color:var(--ink)">No IDS session loaded.</b><br><br>Click <b>Import IDS session</b> above (a session <b>.zip</b>, or one / several <b>.ddl</b> datalogger files — enhanced PCM or generic OBD-II), or drop them anywhere on this window.<br><span class="hint">Everything runs in this browser; nothing is uploaded.</span></div></div>
+  <div id="f_err" class="banner err hide"></div>
+  <div id="f_res" class="hide">
+    <div class="card">
+      <h2>PID chart <span class="sp"></span><span class="legend" id="f_legend"></span></h2>
+      <div class="row noprint"><label class="chk"><input type="checkbox" id="f_rawDots"> raw samples (dots)</label><label>Lane height</label><select id="f_laneH"><option value="90">S</option><option value="120" selected>M</option><option value="170">L</option></select><label>Columns</label><select id="f_cols" title="PID chart layout"><option value="1" selected>1 col</option><option value="2">2 col</option><option value="3">3 col</option></select><button id="f_ovBtn" aria-expanded="false" title="Combine 2 or more PIDs onto a new overlay lane under the stacked lanes">PID Overlay ▾</button></div>
+      <div id="f_ovPick" class="hide" style="border:1px dashed #b9c4ce;border-radius:8px;padding:8px 10px;margin:4px 0 8px;background:#fafcfe">
+        <div class="row" style="margin:0 0 4px"><b style="font-size:13px">PID Overlay</b><span class="hint">pick 2+ PIDs / math channels → one combined lane underneath (individual lanes stay)</span></div>
+        <div class="row"><input id="f_ovSearch" placeholder="filter PIDs" style="flex:1;min-width:120px;padding:4px 6px;border:1px solid var(--line);border-radius:6px"><label>Y scale</label><select id="f_ovMode"><option value="norm">Normalized 0–100 %</option><option value="raw">Raw values (shared Y)</option></select><button id="f_ovAdd" class="pri" style="background:var(--acc);color:#fff;border-color:var(--acc)">Add overlay lane</button></div>
+        <div id="f_ovList" style="display:flex;flex-wrap:wrap;gap:4px 12px;max-height:150px;overflow:auto;font-size:12px"></div>
+        <div id="f_ovErr" class="hint"></div>
+      </div>
+      <div class="hint noprint">Wheel = zoom · drag = box zoom (toolbar toggles pan) · double-click = reset · lanes are linked · t = 0 at the IDS trigger · × closes a lane (re-enable it in the PIDs card)</div>
+      <div id="f_plots" class="stack"></div>
+      <div id="f_ovPlots"></div>
+    </div>
+    <div class="card"><h2>Readout <span class="sp"></span><span class="hint" id="f_curInfo" style="text-transform:none;letter-spacing:0"></span></h2><div class="tablewrap"><table id="f_readTab"></table></div></div>
+    <details class="card"><summary class="hint" style="cursor:pointer"><b>PID inventory &amp; decoding</b> (all PIDs in the recording: conversion, raw poll rate, duplicates)</summary><div class="tablewrap" style="margin-top:8px;max-height:420px"><table id="f_pidTab"></table></div></details>
+  </div>
+</section>
+</main>

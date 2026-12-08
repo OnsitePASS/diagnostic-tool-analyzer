@@ -1,0 +1,72 @@
+<main id="tab4" class="hide">
+<aside>
+  <div class="card noprint">
+    <h2>Engine</h2>
+    <div class="row"><select id="p_eng" style="width:100%"></select></div>
+    <div id="p_engInfo" class="hint"></div>
+  </div>
+  <div class="card noprint">
+    <h2>Capture</h2>
+    <div id="p_drop" style="border:2px dashed #9fb2c4;border-radius:10px;padding:16px 12px;text-align:center;color:var(--mut);background:#fafcfe;cursor:pointer"><b style="color:var(--ink)">Drop a PicoScope .mat or .csv</b><br>analog CKP / CMP, digital CKP-O / CMP-O, or both</div>
+  </div>
+  <div class="hide" id="p_chCard">
+    <details id="cs4" class="noprint" open></details>
+    <div class="hint" id="p_capInfo" style="margin:-8px 4px 14px"></div>
+  </div>
+  <details class="card dsk-adv noprint" id="adv4"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+  <div class="adv-sec hide" id="p_setCard">
+    <h3>Power Stroke® settings</h3>
+    <div class="row"><label>Mode</label><select id="p_mode"><option value="auto">Auto (by RPM)</option><option value="running">Running — Power Balance</option><option value="cranking">Cranking — Relative Compression</option></select></div>
+    <div class="hint" id="p_modeWhy" style="margin:-2px 0 6px">Mode also sets how the analog CKP is read: Cranking = spike filter + merge crossings closer than 30 % of a tooth (stops short spikes or noise right at the zero line from being counted as extra teeth); Running = plain zero crossings.</div>
+    <div class="row"><label>CKP-O gap state</label><select id="p_gap"><option value="auto">Auto (from real CKP-O)</option><option value="low">Long LOW gap (capture style)</option><option value="high">Long HIGH gap (Vol. 1)</option></select></div>
+    <div class="row"><label>CMP-O polarity</label><select id="p_cmpInv"><option value="auto">Auto</option><option value="off">Normal (HIGH → LOW at crossing)</option><option value="on">Inverted</option></select></div>
+    <div class="row"><label>Synth CMP-O style</label><select id="p_cmpStyle"><option value="pulse">HIGH pulse over + lobe (capture)</option><option value="doc">HIGH at rest (Vol. 1 wording)</option></select></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="p_ref" checked> Reference (Vol. 1 Guide) overlay</label></div>
+  </div>
+  </details>
+</aside>
+<section>
+  <div id="p_pending" class="verdict pend hide"></div>
+  <div id="p_empty" class="card"><b>No capture loaded.</b><br><br>Pick the engine, then open a PicoScope 7 <b>.mat</b> or <b>.csv</b> with the analog CKP and CMP (DC-coupled, CKP− grounded with the scope reference) and/or the PCM digital CKP-O / CMP-O. Roles and analog/digital types are auto-detected and can be changed per channel.<br><br>Rule (Vol. 1): the CMP falling zero crossing must sit in the negative half of the CKP tooth counted right-to-left from the 60-2 gap — <b>tooth 11 (6.0L / 6.4L)</b>, <b>tooth 21 (4.5L)</b>, ±1 tooth.</div>
+  <div id="p_banners"></div>
+  <!-- 2.5.1 item 13: page-wide sticky event bar (sibling of the results so it stays up over the strip chart and raw scope too) -->
+  <div class="p-evbar noprint hide" id="p_evBar"><b>CMP event</b> <button id="p_rPrev" title="Previous CMP event">◀</button> <select id="p_rSel"></select> <button id="p_rNext" title="Next CMP event">▶</button> <button id="p_rPlay" title="Play through CMP events (0.5 s each)">▶ Play</button><span class="hint">drives CMP-to-CKP timing, Analog → digital and Injector / pulse sync on this page</span></div>
+  <div id="p_results" class="hide">
+    <div id="p_verdict" class="verdict"></div>
+    <details class="card chkbar" id="p_trapsCard"><summary id="p_trapsSum" title="Click to expand all signal checks">Signal checks</summary><div id="p_traps" style="margin-top:8px"></div></details>
+    <div class="card">
+      <h2>CMP-to-CKP timing <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="row noprint p-tpick" id="p_tPick"><label title="Channel used as the crank (CKP) signal for this timing. Overrides the role buttons and auto-detect.">Crank signal <select id="p_tCk"><option value="-1">Auto (channel roles)</option></select></label><select id="p_tCkT" title="Read it as analog (VR) or digital (square)"><option value="auto">type: auto</option><option value="analog">analog</option><option value="digital">digital</option></select><label title="Channel used as the cam (CMP) signal for this timing. Overrides the role buttons and auto-detect.">Cam signal <select id="p_tCm"><option value="-1">Auto (channel roles)</option></select></label><select id="p_tCmT" title="Read it as analog (VR) or digital (square)"><option value="auto">type: auto</option><option value="analog">analog</option><option value="digital">digital</option></select></div>
+      <div class="hint" id="p_tUsed"></div>
+      <div class="plot" id="p_pTiming"></div>
+      <div class="hint">Time runs left → right; teeth are numbered right-to-left from the gap (tooth 1 = last tooth before the gap). Green band = pass window (±1 tooth). Grey traces = Reference (Vol. 1 Guide). Signals are bias-removed raw data (never filtered).</div>
+      <div class="kv" id="p_timKv"></div>
+    </div>
+    <div class="card" id="p_injCard">
+      <h2>Injector / pulse sync <span class="sp"></span><label class="noprint" style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)">Sync source <select id="p_injCh"><option value="-1">None (CMP peg default)</option></select></label><span class="tag">Calculated</span></h2>
+      <div class="plot" id="p_pInj"></div>
+      <div class="hint" id="p_injHint">Optional second sync window: locks a 720° cam-crank cycle view to any fuel-injector (or other pulse) channel you pick. A 180° crank lockout groups 6.0L HEUI open/close or pilot + main pulses into one firing event. The CMP-to-CKP timing window above is unchanged.</div>
+      <div class="kv" id="p_injKv"></div>
+    </div>
+    <div class="card">
+      <h2>Analog → digital (CKP-O / CMP-O) <span class="sp"></span><button type="button" id="p_adDrag" class="noprint rs-tg" title="Drag traces vertically to overlay or reorder (Box Zoom is paused while on)">Move traces</button> <button type="button" id="p_adReset" class="noprint" title="Reset trace positions">Reset</button><span class="tag">Calculated</span></h2>
+      <div id="p_adToggles" class="adtog noprint"></div>
+      <div class="plot" id="p_pAd"></div>
+      <div class="tablewrap"><table id="p_adTab"></table></div>
+    </div>
+    <div class="card">
+      <h2>Rotation overlay &amp; sync drift <span class="sp"></span><label class="noprint" style="text-transform:none;letter-spacing:0;font-weight:400">Align on <select id="p_rotAlign"><option value="gap">CKP gap (CMP moves)</option><option value="cmp">CMP crossing (CKP moves)</option></select></label><span class="tag">Calculated</span></h2>
+      <div class="grid2"><div class="plot" id="p_pRot"></div><div class="plot" id="p_pTrend"></div></div>
+      <div class="kv" id="p_driftKv"></div>
+    </div>
+    <div class="card">
+      <h2 id="p_balTitle">Power balance <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div id="p_guard"></div>
+      <div class="grid2"><div class="plot" id="p_pRpm"></div><div><div class="bars" id="p_bars"></div><div class="tablewrap" style="margin-top:8px"><table id="p_balTab"></table></div></div></div>
+      <div class="note">Gap-filled CKP (cubic spline across the 2 missing teeth) → RPM per tooth and dω/dt → Cylinder #1 from the CMP crossing (= TDC #7 on the 6.0L / 6.4L; TDC #1 assumed on the 4.5L) → TDC every 90° (V8) / 120° (V6). Running: speed gain after each TDC (% of mean). Cranking: speed dip into each TDC (% of strongest = relative compression).</div>
+    </div>
+  </div>
+  <details id="cs4plot" class="card noprint hide"></details>
+</section>
+</main>

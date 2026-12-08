@@ -1,0 +1,104 @@
+<main id="tab3" class="hide">
+<aside>
+  <div class="card noprint">
+    <h2>Sources</h2>
+    <div id="w_drop" style="border:2px dashed #9fb2c4;border-radius:10px;padding:14px 10px;text-align:center;color:var(--mut);background:#fafcfe;cursor:pointer"><b style="color:var(--ink)">Drop .mat / .csv captures</b><br>first = reference timebase · more = overlays</div>
+    <div class="row"><button id="w_fromT1">Use In-Cylinder Pressure capture</button><button id="w_fromT2">Use CKP CMP Firing capture</button></div>
+    <div id="w_caps" class="files"></div>
+  </div>
+  <div class="card hide" id="w_chCard">
+    <h2>Channels <span class="sp"></span><span class="hint" style="text-transform:none;letter-spacing:0">drag ≡ or ▲▼ to reorder</span></h2>
+    <div id="w_chList"></div>
+  </div>
+  <div class="card hide" id="w_mathCard">
+    <h2>Math Channels</h2>
+    <div id="w_mb"></div>
+    <details class="hint"><summary>Functions &amp; variables</summary><div id="w_fnHelp" class="mono" style="white-space:normal"></div></details>
+    <div id="w_mList"></div>
+    <h2 style="margin-top:10px">ODE solver (RK4)</h2>
+    <div class="row"><select id="w_odeType"><option value="lag1">1st order: dy/dt = (u − y)/τ</option><option value="ode2">2nd order: y'' + 2ζω y' + ω² y = k·ω²·u (k = DC gain)</option><option value="custom">Custom: dy/dt = f(t, y, u)</option></select></div>
+    <div class="row"><label>u(t) =</label><input id="w_odeU" value="A" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-family:ui-monospace,Menlo,monospace;font-size:12px"></div>
+    <div class="row" id="w_odeP1"><label>τ (ms)</label><input type="number" id="w_odeTau" value="5" step="0.1"></div>
+    <div class="row hide" id="w_odeP2"><label>ζ</label><input type="number" id="w_odeZeta" value="0.3" step="0.05"><label>f<sub>n</sub> (Hz)</label><input type="number" id="w_odeFn" value="100" step="1"><label>k</label><input type="number" id="w_odeK" value="1" step="0.1"></div>
+    <div class="row hide" id="w_odeP3"><label>f =</label><input id="w_odeF" value="(u - y) / 0.005" style="flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-family:ui-monospace,Menlo,monospace;font-size:12px"><label>y0</label><input type="number" id="w_odeY0" value="0" step="0.1"></div>
+    <div class="row"><button id="w_odeAdd">Add ODE channel</button><span class="hint">Solved with RK4 on the reference timebase. 2nd order: k = DC gain (1 = unity).</span></div>
+  </div>
+  <div class="card hide" id="w_geoCard">
+    <h2>Engine geometry <span class="sp"></span><span class="tag ex">Example</span></h2>
+    <div class="row"><label>Units</label><select id="w_gU"><option value="mm">mm</option><option value="in">in</option></select><label>CR</label><input type="number" id="w_gCr" value="10" step="0.1"></div>
+    <div class="row"><label>Bore</label><input type="number" id="w_gBore" value="86" step="0.01"><label>Stroke</label><input type="number" id="w_gStroke" value="86" step="0.01"></div>
+    <div class="row"><label>Rod (c-c)</label><input type="number" id="w_gRod" value="143" step="0.01"></div>
+    <div class="row"><label>Firing TDC at cycle °</label><input type="number" id="w_tdc" value="0" step="0.5"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="w_kinOn"> Piston kinematics overlay</label><label class="chk"><input type="checkbox" id="w_kX" checked> x</label><label class="chk"><input type="checkbox" id="w_kV" checked> v</label><label class="chk"><input type="checkbox" id="w_kA"> a</label></div>
+    <div class="kv" id="w_geoKv"></div>
+  </div>
+  <div class="card hide" id="w_camCard">
+    <h2>Cam / valve events <span class="sp"></span><span class="tag ex">Example</span></h2>
+    <div class="row"><label>IVO °BTDC</label><input type="number" id="w_ivo" value="12" step="0.5"><label>IVC °ABDC</label><input type="number" id="w_ivc" value="48" step="0.5"></div>
+    <div class="row"><label>EVO °BBDC</label><input type="number" id="w_evo" value="52" step="0.5"><label>EVC °ATDC</label><input type="number" id="w_evc" value="10" step="0.5"></div>
+    <div class="row"><label>Int. dur.</label><input type="number" id="w_idur" step="0.5"><label>Exh. dur.</label><input type="number" id="w_edur" step="0.5"></div>
+    <div class="row"><label>ICL °ATDC</label><input type="number" id="w_icl" step="0.5"><label>ECL °BTDC</label><input type="number" id="w_ecl" step="0.5"></div>
+    <div class="row"><label>Max lift int. (mm)</label><input type="number" id="w_liftI" value="10.5" step="0.1"><label>exh.</label><input type="number" id="w_liftE" value="10" step="0.1"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="w_camOn"> Valve-event overlay</label><label class="chk"><input type="checkbox" id="w_liftOn" checked> lift curves</label></div>
+    <div class="kv" id="w_camKv"></div>
+  </div>
+  <details class="card dsk-adv noprint" id="adv3"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file. View, X axis and Degree Axis lock stay in the Scope toolbar.</div></div>
+  </details>
+</aside>
+<section>
+  <div id="w_empty" class="card"><b>8 Channel Scope Workstation.</b><br><br>Open one or more PicoScope 7 <b>.mat</b> / <b>.csv</b> captures (channels A–H), or pull in the capture already loaded on the In-Cylinder Pressure or CKP CMP Firing page. The first capture sets the timebase; extra captures overlay on it.<br>All derived values are <span class="tag">Calculated</span>; geometry and cam specs are <span class="tag ex">Example</span> inputs, never OEM specs.</div>
+  <div id="w_banners"></div>
+  <div id="w_results" class="hide">
+    <div class="card noprint" style="padding:8px 12px">
+      <div class="row" style="margin:0">
+        <label>View</label><select id="w_view"><option value="stacked">Stacked lanes</option><option value="overlay">Overlay</option></select>
+        <label>X axis</label><select id="w_xmode"><option value="time">Time</option><option value="deg">720° crank angle</option></select>
+        <label>Overlay Y</label><select id="w_norm"><option value="indep">Independent (focus axis)</option><option value="norm">Normalized 0–100 %</option></select>
+        <span class="sp" style="flex:1"></span>
+        <button id="w_cPrev">◀</button><select id="w_cyc"></select><button id="w_cNext">▶</button>
+      </div>
+      <div class="row" style="margin:6px 0 0">
+        <label>Degree Axis (Lock to Channel)<span class="help" id="w_lockHelp" tabindex="0" role="button" aria-label="What is Degree Axis?">?<span class="htip">Locks the horizontal axis to 0–720° crank rotation using a chosen channel (like CKP teeth or compression peaks), so phase shifts, piston motion, and valve events line up with engine position instead of raw seconds.</span></span></label><select id="w_lock"><option value="none">None</option><option value="ckp">CKP wheel (CKP CMP Firing engine)</option><option value="peak">Compression peaks</option><option value="manual">Manual RPM</option></select>
+        <select id="w_lockCh"></select>
+        <label>RPM</label><input type="number" id="w_rpm" value="800" step="10"><label>0° at t (s)</label><input type="number" id="w_t0deg" value="0" step="0.001">
+        <button id="w_lockGo">Lock</button><span id="w_lockInfo" class="hint"></span>
+      </div>
+    </div>
+    <div class="card"><h2>Scope <span class="sp"></span><span class="hint" id="w_perf" style="text-transform:none;letter-spacing:0"></span><span class="tag">Calculated</span></h2>
+      <div id="w_plots" class="stack"></div>
+      <div class="hint">Drag to zoom · shift-drag to pan · wheel zoom · double-click reset. Phase shift moves a trace by ±720° (time mode: the same angle converted to ms at the locked / manual RPM).</div>
+    </div>
+    <div class="card">
+      <h2>Spectrum (radix-2 FFT, Hann) <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="row noprint"><label>Channel</label><select id="w_fSrc"></select><label>Segment</label><select id="w_fSeg"><option value="view">Visible window (time view)</option><option value="start">From capture start</option><option value="cycle">From current locked cycle</option></select><label>N max</label><select id="w_fN"><option value="16384">16 k</option><option value="65536">64 k</option><option value="262144" selected>256 k</option><option value="1048576">1 M</option></select><label>X</label><select id="w_fX"><option value="hz">Hz</option><option value="ord">Engine orders</option></select><label class="chk"><input type="checkbox" id="w_fDb"> dB</label><button id="w_fGo">Compute</button></div>
+      <div class="plot" id="w_pFft"></div><div class="kv" id="w_fftKv"></div>
+    </div>
+    <div class="card">
+      <h2>Linear algebra, regression &amp; polytropic fit <span class="sp"></span><span class="tag">Calculated</span></h2>
+      <div class="grid2">
+        <div>
+          <div class="hint"><b>Solve A·x = b</b> (rows on lines, values separated by spaces/commas)</div>
+          <div class="row"><textarea id="w_laA" rows="4" style="flex:2;font-family:ui-monospace,Menlo,monospace;font-size:12px">2 1 -1
+-3 -1 2
+-2 1 2</textarea><textarea id="w_laB" rows="4" style="flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px">8
+-11
+-3</textarea></div>
+          <div class="row"><select id="w_laM"><option value="gauss">Gaussian elim. (partial pivot)</option><option value="lu">LU (PA = LU)</option><option value="lsq">Least squares (normal eq.)</option></select><button id="w_laGo">Solve</button></div>
+          <div class="kv" id="w_laOut"></div>
+        </div>
+        <div>
+          <div class="hint"><b>Polynomial regression</b> min ‖Xβ − y‖₂ → fitted &amp; residual channels</div>
+          <div class="row"><label>y</label><select id="w_rY"></select><label>x</label><select id="w_rX"></select><label>degree</label><input type="number" id="w_rDeg" value="2" min="1" max="8"></div>
+          <div class="row"><button id="w_rGo">Fit</button><button id="w_rAddF">+ fitted channel</button><button id="w_rAddR">+ residual channel</button></div>
+          <div class="kv" id="w_rOut"></div>
+          <div class="hint" style="margin-top:8px"><b>Polytropic fit</b> ln P = a − n·ln V over a crank window (needs Degree Axis lock + geometry)</div>
+          <div class="row"><label>P</label><select id="w_pP"></select><label>+ atm</label><input type="number" id="w_pAtm" value="14.7" step="0.1"><label>θ from</label><input type="number" id="w_pA" value="600"><label>to</label><input type="number" id="w_pB" value="690"></div>
+          <div class="row"><button id="w_pGo">Fit n</button><button id="w_pAdd">+ fitted P channel</button></div>
+          <div class="kv" id="w_pOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
