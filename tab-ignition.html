@@ -1,0 +1,68 @@
+<!-- ===== DTA 2.5 · Ignition Analysis page (tab fragment). Mounted by ignition-ui.js: IgnUI.mount(document.getElementById('ig_root')) ===== -->
+<div id="ig_root" class="ig">
+  <main class="ig-main">
+    <aside>
+      <div class="card"><h2>Capture <span class="sp"></span><span class="tag">PicoScope .mat / .csv</span></h2>
+        <div id="ig_drop" class="ig-drop"><b>Drop an ignition capture here</b><br><span class="hint">or click to choose (.mat or .csv)</span><input id="ig_file" type="file" accept=".mat,.csv" hidden></div>
+        <div id="ig_files" class="files"></div>
+        <div id="ig_capinfo" class="hint" style="margin-top:6px"></div>
+      </div>
+      <div class="card"><h2>Setup <span class="sp"></span><button id="ig_openSetup">Open Setup</button></h2>
+        <div id="ig_setupSum" class="hint">Load a capture to start.</div>
+        <div id="ig_status" class="ig-status"></div>
+      </div>
+      <div class="card"><h2>Setup check <button class="ig-q" data-help="setupcheck">?</button></h2><div id="ig_check" class="ig-list"></div></div>
+      <div class="card"><h2>Battery voltage <button class="ig-q" data-help="battery">?</button></h2><div id="ig_batt"></div><div class="ig-plot"><canvas id="ig_battPlot" height="90"></canvas></div></div>
+      <div class="card"><h2>Coil type</h2><div id="ig_ctype" class="hint"></div></div>
+      <details class="card dsk-adv noprint" id="ig_adv"><summary>Advanced Settings</summary><div id="ig_advBody" class="hint">Suggested limits load with the page.</div></details>
+      <div class="card"><h2>Export</h2><div class="row"><button id="ig_csvEv">Events CSV</button><button id="ig_csvSum">Summary CSV</button><button id="ig_kgSave" title="Save this capture's per-coil numbers as a known-good reference in this browser">Save as Known Good</button></div><div id="ig_kgInfo" class="hint"></div></div>
+    </aside>
+    <section>
+      <div id="ig_empty" class="card ig-empty"><b>Ignition Analysis</b><br>Drop a capture with a coil current clamp (and optionally secondary / primary voltage). The Setup card opens first; nothing in it is required.</div>
+      <div id="ig_body" style="display:none">
+        <div class="card"><h2>Overview <span class="sp"></span>
+            <label class="hint">Voltage reference <select id="ig_vref"><option value="secondary">Secondary</option><option value="primary">Primary</option><option value="both">Both</option></select></label>
+            <button class="ig-q" data-help="vref">?</button>
+            <span class="ig-seg" id="ig_rawClean"><span data-v="raw">Raw</span><span data-v="clean" class="on">Cleaned</span></span></h2>
+          <div class="ig-plot"><canvas id="ig_over" height="190"></canvas><div class="tip" id="ig_overTip"></div></div>
+          <div class="legend" id="ig_overLeg"></div><div class="hint">Click the overview to jump to the nearest event.</div>
+          <div id="ig_notes"></div>
+        </div>
+        <div class="card"><h2>Events <span class="hint" id="ig_evCount"></span><span class="sp"></span>
+            <label class="hint">Coil <select id="ig_fCoil"><option value="">All</option></select></label>
+            <label class="hint">Status <select id="ig_fStat" title="Show only events of this kind (combines with the Coil filter)"><option value="">All</option><option value="ramp">Ramp + firing</option><option value="ramp-only">Ramp only</option><option value="firing-only">Firing only</option><option value="flagged">Flagged</option></select></label>
+            <label class="hint">Sort <select id="ig_sort"><option value="n">Event #</option><option value="peakA">Peak A</option><option value="dwellMs">Dwell</option><option value="LmH">L</option><option value="kV">kV</option><option value="burn">Burn</option></select></label></h2>
+          <div class="tablewrap" style="max-height:260px"><table id="ig_evTable"></table></div>
+        </div>
+        <div class="card" id="ig_detailCard"><h2>Event <span id="ig_evTitle"></span> <span class="sp"></span>
+            <button id="ig_prev" title="Previous (←)">◀</button><button id="ig_play" title="Play through events">▶ Play</button><button id="ig_next" title="Next (→)">▶</button>
+            <label class="hint"><input type="checkbox" id="ig_sameCoil"> Same coil</label><button id="ig_pin" title="Pin this event to compare side by side">Pin</button></h2>
+          <div class="row noprint" style="margin:0 0 4px"><span class="hint">View</span><span class="ig-seg" id="ig_evMode" title="Overlay: current and voltage on one graph. Stacked: two graphs, same time axis"><span data-v="overlay" class="on">Overlay</span><span data-v="stacked">Stacked</span></span><span class="hint" style="margin-left:10px">Size</span><span class="ig-seg" id="ig_evSize" title="Window size presets — or drag the bottom edge, right edge or corner"><span data-v="S">S</span><span data-v="M">M</span><span data-v="L">L</span></span><span class="hint" id="ig_evSizeTxt"></span></div>
+          <div id="ig_evWrap" class="ig-evwrap"><div class="ig-plot" id="ig_evP1"><canvas id="ig_evPlot" height="300"></canvas><div class="ig-cur hide"></div><div class="tip" id="ig_evTip"></div></div><div class="ig-plot hide" id="ig_evP2"><canvas id="ig_evPlotV" height="150"></canvas><div class="ig-cur hide"></div></div><div class="ig-evgrip b" data-grip="b" title="Drag to change the height"></div><div class="ig-evgrip r" data-grip="r" title="Drag to change the width"></div><div class="ig-evgrip c" data-grip="c" title="Drag to resize"></div></div>
+          <div class="legend" id="ig_evLeg"></div>
+          <div class="grid2" style="margin-top:8px"><div class="ig-plot"><div class="hint">Turn-on ring (current, zoom) <button class="ig-q" data-help="ringOn">?</button></div><canvas id="ig_ringOn" height="120"></canvas></div><div class="ig-plot"><div class="hint">Switch-off rings (current, zoom) <button class="ig-q" data-help="ringOff">?</button></div><canvas id="ig_ringOff" height="120"></canvas></div></div>
+          <div id="ig_record" class="ig-record"></div>
+        </div>
+        <div class="card" id="ig_pinCard" style="display:none"><h2>Pinned comparison <span class="sp"></span><button id="ig_unpin">Clear</button></h2><div class="grid2"><div class="ig-plot"><canvas id="ig_pinA" height="200"></canvas><div id="ig_pinAt" class="hint"></div></div><div class="ig-plot"><canvas id="ig_pinB" height="200"></canvas><div id="ig_pinBt" class="hint"></div></div></div></div>
+        <div class="card"><h2>Coils <button class="ig-q" data-help="health">?</button></h2><div id="ig_coils" class="ig-coils"></div></div>
+        <div class="card"><h2>Coil comparison <span class="sp"></span><span class="hint">limits are suggestions to tune on known-good captures</span></h2><div class="tablewrap" style="max-height:none"><table id="ig_cmp"></table></div></div>
+        <div class="card"><h2>Views <span class="sp"></span><span class="ig-seg" id="ig_viewMode"><span data-v="parade" class="on">Parade</span><span data-v="raster">Raster</span><span data-v="super">Superimposed</span></span>
+            <select id="ig_viewSig"><option value="v">Voltage</option><option value="i">Current</option></select></h2>
+          <div class="ig-plot"><canvas id="ig_view" height="300"></canvas></div><div id="ig_spacing" class="hint"></div></div>
+        <div class="card"><h2>Noise cleanup <button class="ig-q" data-help="cleanup">?</button> <span class="sp"></span>
+            <select id="ig_clCh"></select><span class="ig-seg" id="ig_clMode"><span data-v="both" class="on">Raw + cleaned</span><span data-v="removed">Removed interference</span></span>
+            <label class="hint">Between events <select id="ig_flat"><option value="off">leave as is</option><option value="smooth">smooth only</option><option value="flat">flat</option></select></label></h2>
+          <div id="ig_clText" class="hint"></div>
+          <div class="ig-plot"><canvas id="ig_clPlot" height="230"></canvas></div><div class="legend" id="ig_clLeg"></div>
+          <div id="ig_clGains"></div>
+        </div>
+        <div class="card"><h2>How a coil fires <button class="ig-q" data-help="teach">?</button> <span class="sp"></span><button id="ig_tPlay">▶ Play</button></h2>
+          <div class="grid2"><canvas id="ig_tAnim" height="220"></canvas><div class="ig-plot"><canvas id="ig_tWave" height="220"></canvas><input type="range" id="ig_tCur" min="0" max="1000" value="0" style="width:100%"></div></div>
+          <div id="ig_tText" class="note"></div>
+        </div>
+        <div class="card" id="ig_specCard"><h2>Spectrum (FFT) <button class="ig-q" data-help="spectrum">?</button></h2><div id="ig_spec"></div></div>
+      </div>
+    </section>
+  </main>
+  <div id="ig_modal" class="ig-modal hide"><div class="ig-dlg"><div class="ig-dlgh"><b id="ig_modalTitle"></b><span class="sp"></span><button id="ig_modalX">Close</button></div><div id="ig_modalBody" class="ig-dlgb"></div></div></div>
+</div>

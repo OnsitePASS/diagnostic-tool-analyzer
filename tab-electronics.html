@@ -1,0 +1,63 @@
+<main id="tabElec" class="elec">
+<aside>
+  <div class="card" id="e_modeCard">
+    <h2>Electronics Analysis <span class="sp"></span><span class="hint" id="e_fileInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+    <div class="row"><label for="e_mode">Component</label><select id="e_mode"></select></div>
+    <div class="row" id="e_openRow"><input type="file" id="e_file" accept=".mat,.csv,.txt" style="flex:1;min-width:0"></div>
+    <div class="row"><button type="button" id="e_demo" title="Loads a generated test signal for this component (not vehicle data)">Load synthetic demo</button><span class="hint">labelled SYNTHETIC</span></div>
+  </div>
+  <div class="card" id="e_bufCard">
+    <h2>PicoScope buffers <span class="sp"></span><button type="button" class="e-q" data-help="buffers" title="What is this?">?</button></h2>
+    <div class="row"><label for="e_bufFiles" style="flex:0 0 auto">Open buffer set</label><input type="file" id="e_bufFiles" multiple accept=".mat,.csv,.txt" style="flex:1;min-width:0"></div>
+    <div class="hint" id="e_bufHelp">Select every file from one PicoScope multi-buffer save (…_01 to …_15) at once. They stay together as one capture; only the buffer you are looking at is held in memory.</div>
+  </div>
+  <div class="card" id="e_setupCard">
+    <h2>Setup <span class="sp"></span><button type="button" class="e-q" data-help="setup" title="What is this?">?</button></h2>
+    <div class="row"><label for="e_vehicle">Vehicle</label><input id="e_vehicle" placeholder="e.g. 2016 Silverado 5.3"></div>
+    <div class="row"><label for="e_component">Component</label><input id="e_component" placeholder="e.g. fuel pump relay"></div>
+    <div class="row"><label for="e_supply">Supply voltage</label><input id="e_supply" type="number" step="0.1" value="12" style="width:80px"> V</div>
+    <div class="row" id="e_probeRow"><label for="e_probe">Probe placement</label><select id="e_probe"><option value="across">Differential across the part</option><option value="two">Two channels: feed and ground (subtracted)</option><option value="feed">Feed side only, to chassis</option></select></div>
+    <div id="e_roles"></div>
+    <div id="e_modeFields"></div>
+    <div id="e_hv" class="banner warn hide">High voltage: use HV-rated probes and follow high-voltage procedures. This tool only analyzes captures.</div>
+    <div class="row"><label for="e_note">Adapter / probe note</label><textarea id="e_note" rows="2" placeholder="e.g. 20 A clamp on pin 3 feed, x10 probe on B" style="flex:1;min-width:0"></textarea></div>
+    <div class="row"><button type="button" id="e_saveSetup">Save setup</button><button type="button" id="e_loadSetup">Load saved</button><span class="hint" id="e_setupMsg"></span></div>
+    <div class="row"><button type="button" id="e_run" class="primary" style="width:100%">Analyze</button></div>
+  </div>
+  <details class="card dsk-adv noprint" id="e_adv"><summary>Advanced Settings</summary><div id="e_advBody" class="hint">Suggested limits load with the page.</div></details>
+  <div class="card" id="e_kgCard">
+    <h2>Known good <span class="sp"></span><button type="button" class="e-q" data-help="kg" title="What is this?">?</button></h2>
+    <div class="row"><button type="button" id="e_kgSave">Save this result as known good</button></div>
+    <div class="row"><label for="e_kgFile" style="flex:0 0 auto">Upload Known Good</label><input type="file" id="e_kgFile" accept=".mat,.csv,.txt" style="flex:1;min-width:0"></div>
+    <div class="row"><button type="button" id="e_kgClear">Clear</button><span class="hint" id="e_kgInfo">none saved for this vehicle/component</span></div>
+  </div>
+  <div class="card" id="e_expCard">
+    <h2>Export</h2>
+    <div class="row"><button type="button" id="e_csv">Export CSV</button><button type="button" id="e_json">Export result (.json)</button></div>
+  </div>
+</aside>
+<section>
+  <div class="card hide noprint" id="e_bufBar">
+    <div class="row e-bufrow"><b class="e-buflab">Buffer</b><button type="button" id="e_bufPrev" title="Previous buffer in the set (not zoom)">◀ Previous buffer</button><select id="e_bufSel" title="Jump to a buffer"></select><button type="button" id="e_bufNext" title="Next buffer in the set (not zoom)">Next buffer ▶</button><span class="hint" id="e_bufInfo"></span><span class="sp"></span><button type="button" id="e_bufAll" title="Analyze every buffer with this setup, one at a time, and list the results side by side">Check all buffers (trend)</button></div>
+    <div class="hint" id="e_bufNote">Buffer buttons switch between the separate captures in this set. Each buffer is its own short recording: there is no time between buffers, so they are never joined into one trace. To look closer inside a buffer, use the events list and the plot below; that never changes the buffer.</div>
+    <div id="e_bufTrend" class="tablewrap hide" style="max-height:360px;margin-top:6px"></div>
+  </div>
+  <div id="e_err" class="banner err hide"></div>
+  <div id="e_warn" class="banner warn hide"></div>
+  <div id="e_empty" class="card"><div style="padding:30px 10px;text-align:center;color:var(--mut)"><b style="color:var(--ink)">Electronics Analysis</b><br><br>Pick the component, open a PicoScope <code>.mat</code> or <code>.csv</code> capture, set the channel roles in Setup, then press <b>Analyze</b>.<br>No capture yet? <b>Load synthetic demo</b> shows each mode on a generated test signal.</div></div>
+  <div id="e_work" class="hide">
+    <div class="card" id="e_flagsCard"><h2>What it found <span class="sp"></span><span class="hint" id="e_vsrc" style="text-transform:none;letter-spacing:0"></span></h2><ul id="e_flags" class="e-flags"></ul></div>
+    <div class="card" id="e_resCard"><h2>Results <span class="sp"></span><span class="hint" id="e_resInfo" style="text-transform:none;letter-spacing:0"></span></h2><div class="tablewrap"><table id="e_resTab" class="e-tab"></table></div></div>
+    <div class="card" id="e_evCard"><h2>Events <span class="sp"></span><span class="hint" id="e_evInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+      <canvas id="e_overview" class="e-plot" height="110"></canvas>
+      <div class="tablewrap" style="max-height:260px"><table id="e_evTab" class="e-tab e-click"></table></div>
+    </div>
+    <div class="card" id="e_detCard"><h2><button type="button" id="e_prev">◀ Prev event</button> <span id="e_detTitle">Event</span> <button type="button" id="e_next">Next event ▶</button><span class="sp"></span><span class="hint" id="e_detInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+      <canvas id="e_plot" class="e-plot" height="340"></canvas>
+      <div class="grid2"><div class="tablewrap"><table id="e_detTab" class="e-tab"></table></div><ul id="e_detFlags" class="e-flags"></ul></div>
+    </div>
+    <div class="card hide" id="e_xCard"><h2 id="e_xTitle">More</h2><div id="e_extras"></div></div>
+  </div>
+  <div id="e_help" class="e-help hide" role="dialog"><div class="e-help-h"><b id="e_helpT"></b><button type="button" id="e_helpX">✕</button></div><div id="e_helpB"></div></div>
+</section>
+</main>

@@ -1,0 +1,33 @@
+/* Electronics Analysis page styles (DTA 2.5) — scoped under main.elec, uses the app's CSS variables */
+main.elec .row label{flex:0 0 150px;font-size:12.5px;color:var(--mut)}
+main.elec .row input:not([type=file]):not([type=checkbox]),main.elec .row select,main.elec .row textarea{padding:4px 6px;border:1px solid var(--line);border-radius:6px;font:inherit;max-width:100%}
+main.elec .row select{flex:1;min-width:0}
+main.elec button{padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font:inherit}
+main.elec button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+main.elec h2{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+main.elec h2 .sp{flex:1}
+main.elec h3{font-size:13px;margin:6px 0}
+.e-q{width:20px;height:20px;padding:0!important;border-radius:50%!important;font-size:11px!important;line-height:18px;color:var(--acc);font-weight:700}
+.e-plot{width:100%;display:block;border:1px solid var(--line);border-radius:6px;background:#fff;margin:6px 0}
+.e-tab{border-collapse:collapse;width:100%;font-size:12.5px}
+.e-tab th,.e-tab td{padding:4px 8px;border-bottom:1px solid #eef1f4;text-align:left;vertical-align:top}
+.e-tab th{position:sticky;top:0;background:#f7f9fb;font-weight:600}
+.e-tab td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.e-click tr[data-ev]{cursor:pointer}.e-click tr[data-ev]:hover{background:#f0f6ff}.e-click tr.sel{background:#dcebff}
+.e-roll td{background:#f7f9fb;font-weight:600}
+.e-badrow td{background:#fff1f0}.e-bad{color:var(--err);font-weight:700}
+.e-tag{display:inline-block;padding:0 6px;border-radius:9px;font-size:11px;border:1px solid}
+.e-high{color:var(--ok);border-color:#9fd3b4;background:#effaf3}.e-medium{color:var(--warn);border-color:#ecd39b;background:#fff8e8}.e-low{color:var(--err);border-color:#f2b8b5;background:#fff1f0}
+.e-flags{margin:0;padding-left:0;list-style:none}.e-flags li{padding:5px 8px;border-radius:6px;margin:3px 0;font-size:13px}
+.e-f-ok{background:#effaf3;color:#0b5a2e}.e-f-info{background:#eaf3ff;color:#0b4a8c}.e-f-warn{background:#fff4d6;color:#6b4b00}.e-f-bad{background:#fde2e2;color:#8f1c12}
+.e-help{position:absolute;z-index:55;width:330px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px;font-size:13px}
+.e-help-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.e-x{border-top:1px solid #eef1f4;padding-top:8px;margin-top:8px}.e-x:first-child{border-top:0;margin-top:0}
+.banner.warn{background:#fff4d6}
+#e_resCard .tablewrap,#e_detCard .tablewrap{max-height:none}
+.e-tab th.num{text-align:right}
+
+/* 2.5.1 item 15: buffer browser */
+.e-bufrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.e-bufrow .sp{flex:1}.e-buflab{font-size:13px;background:#22374b;color:#fff;border-radius:5px;padding:3px 8px}
+#e_bufBar{border-left:4px solid #22374b}
+.e-trend td.dev{background:#fff4e0;font-weight:600}.e-trend tr.cur td{background:#eaf3ff}.e-trend tr{cursor:pointer}

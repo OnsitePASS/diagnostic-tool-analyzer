@@ -1,0 +1,40 @@
+<main id="tab7" class="hide">
+<aside>
+  <div class="card noprint">
+    <h2>CSV files</h2>
+    <div id="v_drop" style="border:2px dashed #9fb2c4;border-radius:10px;padding:14px 10px;text-align:center;color:var(--mut);background:#fafcfe;cursor:pointer"><b style="color:var(--ink)">Drop scan-tool / data-log .csv files here</b><br>HP Tuners, other scan tools and generic logs &middot; add several, one at a time</div>
+    <div class="hint" id="v_info" style="margin-top:6px"></div>
+  </div>
+  <div class="card hide" id="v_chCard">
+    <h2>Channels <span class="sp"></span><span class="tag" id="v_chCount"></span></h2>
+    <div class="row noprint"><button type="button" id="v_selAll">All</button><button type="button" id="v_selNone">None</button><input id="v_filter" placeholder="filter channels…" style="flex:1;min-width:0;padding:4px 6px;border:1px solid var(--line);border-radius:6px"></div>
+    <div class="row noprint"><label>Show as</label><select id="v_view"><option value="stack">Stacked lanes (one per channel)</option><option value="overlay">Overlay, each scaled 0–1</option></select></div>
+    <div id="v_chList" class="ch-stack"></div>
+    <div class="hint">Tick the channels to plot. <b>Scale</b> multiplies a channel and <b>Offset</b> adds to it (used by the math below too). <b>ƒ</b> channels are math results.</div>
+  </div>
+  <div class="card hide" id="v_mathCard">
+    <h2>Math channels <span class="sp"></span><span class="tag">Simple + Advanced</span></h2>
+    <div id="mBuilder7"></div>
+    <div id="v_mNote" class="hint"></div>
+    <div class="hint">Results become new channels in the list above. Columns that are sampled unevenly are first re-sampled onto an even time grid, so filters that need a sample rate (low-pass, high-pass, moving RMS …) work. Same CSP-safe parser as every other page (no eval).</div>
+  </div>
+  <details class="card dsk-adv noprint" id="adv7"><summary>Advanced Settings</summary>
+    <div class="adv-sec"><h3>Preset</h3><div class="row adv-preset"><button type="button" data-preset="save">Save Preset…</button><button type="button" data-preset="load">Load Preset…</button></div><div class="hint">Saves / loads every setting on every page as a small .json file.</div></div>
+    <div class="adv-sec"><h3>CSV reading</h3>
+      <div class="row"><label>Delimiter</label><select id="v_delim"><option value="auto">Auto-detect</option><option value=",">Comma</option><option value=";">Semicolon</option><option value="&#9;">TSV (wide column gap)</option><option value="|">Pipe</option></select></div>
+      <div class="row"><label>Time column</label><select id="v_timeCol"><option value="auto">Auto-detect</option></select></div>
+      <div class="hint">Changing these re-reads the selected file. Auto-detect handles header and unit lines, metadata before or after the header, comma decimals, blank and text cells.</div>
+    </div>
+  </details>
+</aside>
+<section>
+  <div id="v_err" class="banner err hide"></div>
+  <div id="v_empty" class="card"><div style="padding:30px 10px;text-align:center;color:var(--mut)"><b style="color:var(--ink)">CSV Viewer</b><br><br>Add a CSV exported from a scan tool (HP Tuners and others) or any data logger with <b>Add CSV…</b> above, or drop it on this window. You can add several files, one after another, and pick the one to look at in the bar under the header.<br><span class="hint">The header row, unit row, delimiter and time column are found automatically. Metadata lines before or after the header are skipped. If there is no time column the sample number is used.</span></div></div>
+  <div id="v_results" class="hide">
+    <div class="card"><h2>Waveforms <span class="sp"></span><span class="hint" id="v_plotInfo" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div id="v_plotEmpty" class="hint">Tick one or more channels on the left to plot them. Drag to zoom into a box, double-click to reset, scroll or pinch to zoom, Shift-drag to pan.</div>
+      <div id="v_plots" class="stack"></div></div>
+    <div class="card"><h2>File details</h2><div class="kv" id="v_details"></div><div id="v_notices"></div></div>
+  </div>
+</section>
+</main>
