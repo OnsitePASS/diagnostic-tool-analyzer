@@ -13,7 +13,9 @@ def card(pg, tab, title_re):
     return pg.evaluate("""([tab,re])=>{const r=new RegExp(re,'i');const c=[...document.querySelectorAll('#'+tab+' .card')].find(x=>x.firstElementChild&&x.firstElementChild.tagName==='H2'&&r.test(x.firstElementChild.textContent));if(!c)return null;if(!c.id)c.id='cc_t_'+Math.random().toString(36).slice(2,7);return c.id}""", [tab, title_re])
 def vis(pg, cid):  # visible body children count / header visible
     return pg.evaluate("""(id)=>{const c=document.getElementById(id);const kids=[...c.children].filter(k=>k.tagName!=='H2'&&getComputedStyle(k).display!=='none'&&!k.classList.contains('hide'));return {kids:kids.length,h2:c.firstElementChild.getBoundingClientRect().height,collapsed:c.classList.contains('cc-collapsed'),h:c.getBoundingClientRect().height}}""", cid)
-def tab(pg, n): pg.click('#tabs button[data-tab="%d"]' % n); pg.wait_for_timeout(250)
+def tab(pg, n):
+    if n >= 6 and pg.query_selector('#dtaOtherBtn') and not pg.is_visible('#tabs button[data-tab="%d"]' % n): pg.click('#dtaOtherBtn'); pg.wait_for_timeout(80)  # 2.5.2
+    pg.click('#tabs button[data-tab="%d"]' % n); pg.wait_for_timeout(250)
 def wait_t4(pg):
     t = time.time()
     while not pg.evaluate("!!(window.__T4&&window.__T4.res)"):
@@ -38,7 +40,7 @@ with sync_playwright() as p:
           const noh=[...t.querySelectorAll('.card')].filter(c=>c.tagName==='DIV'&&c.firstElementChild&&c.firstElementChild.tagName==='H2'&&!c.firstElementChild.querySelector('.cc-btn')).length;return {cards:cs.length,div:cs.filter(c=>c.tagName==='DIV').length,miss,noh,btn:t.querySelectorAll('.cc-btn').length}}""", n)
         chk('Tab %d: every card header has a chevron button (%d cards: %d with chevron, rest native <details>)' % (n, r['cards'], r['div']), r['miss'] == 0 and r['noh'] == 0 and r['btn'] == r['div'] and r['cards'] >= 4, r)
     chk('chevron adds no text to headers (h2 text unchanged)', js("[...document.querySelectorAll('h2.cc-h')].every(h=>!/[▾▸]/.test(h.textContent))"))
-    chk('Collapse all / Expand all buttons in the toolbar', js("!!document.getElementById('ccCollapseAll')&&!!document.getElementById('ccExpandAll')&&document.getElementById('ccBar').getBoundingClientRect().width>0"))
+    chk('Collapse all / Expand all buttons (2.5.2: now in Settings > App & units)', js("!!document.getElementById('ccCollapseAll')&&!!document.getElementById('ccExpandAll')&&document.getElementById('dtaSetPageapp').contains(document.getElementById('ccCollapseAll'))"))
     # ---- 2. Tab 4: collapse/expand a chart card, plot intact ----
     tab(pg, 4)
     cid = card(pg, 'tab4', 'CMP-to-CKP timing'); chk('found CMP-to-CKP timing card', cid)
@@ -92,12 +94,12 @@ with sync_playwright() as p:
     tab(pg, 6); pg.set_input_files('#c_fileIn', '/workspace/ids-inspect/review/can-samples/synthetic-savvycan.csv'); pg.wait_for_timeout(900)
     tab(pg, 3)
     tab(pg, 3); n3 = js("window.__CC.cards(document.getElementById('tab3')).length")
-    pg.click('#ccCollapseAll'); pg.wait_for_timeout(250)
+    pg.evaluate("document.getElementById('ccCollapseAll').click()"); pg.wait_for_timeout(250)
     s3 = js("(()=>{const t=document.getElementById('tab3');return window.__CC.cards(t).filter(c=>c.classList.contains('cc-closed')).length})()")
     chk('Tab 3 Collapse all closes every card on the tab (%d/%d)' % (s3, n3), s3 == n3 and n3 >= 6, (s3, n3))
     chk('Collapse all on Tab 3 does not touch Tab 4 cards', js("window.__CC.cards(document.getElementById('tab4')).filter(c=>c.classList.contains('cc-closed')).length") < js("window.__CC.cards(document.getElementById('tab4')).length"))
     pg.screenshot(path=SH + 'cards-collapse-all-tab3.png')
-    pg.click('#ccExpandAll'); pg.wait_for_timeout(800)
+    pg.evaluate("document.getElementById('ccExpandAll').click()"); pg.wait_for_timeout(800)
     s3b = js("window.__CC.cards(document.getElementById('tab3')).filter(c=>c.classList.contains('cc-closed')).length")
     sc = card(pg, 'tab3', 'Scope time view'); ink = js(INK, '#' + sc)
     chk('Tab 3 Expand all reopens all cards and the scope plot redraws', s3b == 0 and ink['ink'] > 500 and ink['w'] > 800, (s3b, ink))
@@ -109,9 +111,9 @@ with sync_playwright() as p:
         pg.click('#%s > h2 > .cc-btn' % c); pg.wait_for_timeout(100); pg.click('#%s > h2 > .cc-btn' % c); pg.wait_for_timeout(600); a2 = js(INK, '#' + c)
         chk('Tab %d "%s": collapse/expand redraws plot' % (n, rx), a['ink'] > 100 and a2['ink'] >= a['ink'] * 0.9 and a2['w'] == a['w'], (a, a2))
     # per-tab persistence of Collapse all
-    tab(pg, 6); pg.click('#ccCollapseAll'); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(500); tab(pg, 6); pg.set_input_files('#c_fileIn', '/workspace/ids-inspect/review/can-samples/synthetic-savvycan.csv'); pg.wait_for_timeout(900)
+    tab(pg, 6); pg.evaluate("document.getElementById('ccCollapseAll').click()"); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_timeout(500); tab(pg, 6); pg.set_input_files('#c_fileIn', '/workspace/ids-inspect/review/can-samples/synthetic-savvycan.csv'); pg.wait_for_timeout(900)
     chk('Tab 6 Collapse all persists across reload', js("(()=>{const cs=window.__CC.cards(document.getElementById('tab6'));return cs.length>=4&&cs.every(c=>c.classList.contains('cc-closed'))})()"))
-    pg.click('#ccExpandAll'); pg.wait_for_timeout(200); tab(pg, 5)
+    pg.evaluate("document.getElementById('ccExpandAll').click()"); pg.wait_for_timeout(200); tab(pg, 5)
     chk('Tab 5 unaffected by Tab 6 collapse', js("window.__CC.cards(document.getElementById('tab5')).every(c=>!c.classList.contains('cc-collapsed'))"))
     # keyboard: chevron button is focusable and Enter toggles
     tab(pg, 6); c = card(pg, 'tab6', 'CAN Signal Plots') or card(pg, 'tab6', 'Math Channels'); pg.focus('#%s > h2 > .cc-btn' % c); pg.keyboard.press('Enter'); pg.wait_for_timeout(100)

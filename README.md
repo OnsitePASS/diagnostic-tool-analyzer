@@ -1,6 +1,6 @@
 # Diagnostic Tool Analyzer (DTA)
 
-**Version in this repo: 2.5.1** (the same code that is live today)
+**Version in this branch: 2.5.2** (compact top bar). `main` is 2.5.1, the version that is live today.
 
 DTA is OnsitePASS's browser app for looking at scope captures and scan-tool data: In-Cylinder Pressure, CKP/CMP firing, 8-channel scope, Power Stroke, Ford IDS recordings, CAN, CSV viewer, Ignition and Electronics analysis.
 
