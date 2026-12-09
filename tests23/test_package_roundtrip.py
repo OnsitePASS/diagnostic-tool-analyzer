@@ -12,7 +12,7 @@ with sync_playwright() as p:
     for n in (1, 2, 3, 4, 5, 6, 7): load_page(pg, n)
     # VINs on pages 2, 5, 7 (typed into the capture bar field)
     for n, v in ((2, VIN_A), (5, VIN_B), (7, VIN_A), (4, VIN_B)):
-        goto_page(pg, n); pg.fill('#cbVin', v); pg.wait_for_timeout(100)
+        goto_page(pg, n); vin_fill(pg, v); pg.wait_for_timeout(100)
     pg.evaluate("CapBar.vinOf(2).vehicle.make='Honda'; CapBar.vinOf(2).vehicle.model='Accord'; CapBar.vinOf(2).vehicle.year='2003'")
     # labels
     goto_page(pg, 3); pg.evaluate("CapBar.setLabel(__W.caps[1], 'after repair')")
@@ -26,9 +26,11 @@ with sync_playwright() as p:
     pg.evaluate("(async()=>{ const e=__K.files[0]; const a=__KG.analyzeEntry(e); await __KG.save(CapBar.vinOf(2).vin, Object.assign({}, CapBar.vinOf(2).vehicle,{source:'manual'}), a.an, a.rec); })()")
     pg.wait_for_timeout(300)
     # collapse a card on page 3 and go to page 4 as the "current page"
-    goto_page(pg, 3); pg.click('#ccCollapseAll'); goto_page(pg, 4)
+    goto_page(pg, 3); pg.evaluate("document.getElementById('ccCollapseAll').click()"); goto_page(pg, 4)
     before = snap(pg); print(json.dumps(before)[:400])
+    pg.evaluate("DTASettings.open()")  # 2.5.1: Export / Import live in Settings
     with pg.expect_download(timeout=120000) as d: pg.click('#pkgExport')
+    pg.evaluate("DTASettings.close()")
     d.value.save_as(PKG); pg.wait_for_timeout(500)
     ok(os.path.getsize(PKG) > 1e6, 'package written %.1f MB' % (os.path.getsize(PKG) / 1e6))
     ok(pg.evaluate("__PKG.lastOk&&__PKG.lastOk.size") == os.path.getsize(PKG), 'reported size matches file')
@@ -40,7 +42,7 @@ with sync_playwright() as p:
     ok(all(i.compress_type == 0 for i in z.infolist()), 'all entries stored (no compression)')
     ok(z.testzip() is None, 'python zipfile CRC check passes')
     man = json.loads(z.read('manifest.json'))
-    ok(man['kind'] == 'onsitepass-scope-analyzer-package' and man['format'] == 1 and man['appVersion'] == '2.5.0-pre' and man['id'] and man['created'], 'manifest header fields')
+    ok(man['kind'] == 'onsitepass-scope-analyzer-package' and man['format'] == 1 and man['appVersion'] == '2.5.2' and man['id'] and man['created'], 'manifest header fields')
     bad = [e['path'] for e in man['entries'] if hashlib.sha256(z.read(e['path'])).hexdigest() != e['sha256']]
     ok(not bad, 'every manifest sha256 matches (%d entries)' % len(man['entries']))
     for n, fl in FILES.items():

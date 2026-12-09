@@ -14,9 +14,10 @@ with sync_playwright() as p:
         calls.append(route.request.url); route.fulfill(status=200, content_type='application/json', body=json.dumps(MOCK))
     pg.route('https://vpic.nhtsa.dot.gov/**', handler)
     load_page(pg, 2)
-    ok(pg.is_visible('#dtaKg') and pg.inner_text('#dtaKg').strip() == 'Upload Known Good Waveform', 'banner button "Upload Known Good Waveform" on CKP CMP Firing (v2.4 change 24)')
-    for n in (1, 3, 4, 5, 6, 7):
+    ok(pg.is_visible('#dtaKg') and pg.evaluate("document.getElementById('dtaKg').textContent.trim()") == 'Upload Known Good Waveform', 'banner button "Upload Known Good Waveform" on CKP CMP Firing (v2.4 change 24)')
+    for n in (1, 3, 4, 6, 7):
         goto_page(pg, n); ok(pg.is_visible('#dtaKg') and not pg.is_visible('#kgw_panel'), 'same banner Known Good button on page %d, kgw panel closed (v2.4 change 24)' % n)
+    goto_page(pg, 5); ok(not pg.is_visible('#dtaKg'), '2.5.1: no Upload Known Good Waveform button on Ford IDS (page 5)')
     ok(pg.evaluate("document.getElementById('tab4').textContent.indexOf('Load known-good')<0"), 'Power Stroke Diesel has no old in-page known-good loader (banner button only, v2.4 change 24)')
     goto_page(pg, 2); pg.click('#dtaKg'); pg.wait_for_timeout(200)
     ok('only' in pg.inner_text('#kgw_panel').lower() and 'online' in pg.inner_text('#kgw_panel').lower(), 'panel says Decode is the only online step')
