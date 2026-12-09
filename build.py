@@ -9,7 +9,7 @@ subs = [('<!--__TAB3_HTML__-->', 'tab3.html'), ('<!--__TAB4_HTML__-->', 'tab4.ht
         # 2.5.0-pre: Ignition Analysis (page 8), Electronics Analysis (page 9), shared DSP + Spectrum cards, page wiring
         ('<!--__TAB8_HTML__-->', 'tab-ignition.html'), ('<!--__TAB9_HTML__-->', 'tab-electronics.html'), ('/*__ELEC_CSS__*/', 'elec.css'),
         ('/*__DSP__*/', 'dsp.js'), ('/*__IGN_ENGINE__*/', 'ignition-engine.js'), ('/*__SPEC__*/', 'spectrum.js'), ('/*__SPEC_UI__*/', 'spectrum-ui.js'), ('/*__IGN_UI__*/', 'ignition-ui.js'),
-        ('/*__DSPX__*/', 'elec-dsp-extra.js'), ('/*__ELEC_ENGINE__*/', 'elec-engine.js'), ('/*__ELEC_SYNTH__*/', 'elec-synth.js'), ('/*__ELEC_UI__*/', 'elec-ui.js'), ('/*__DTA25__*/', 'dta25.js'), ('/*__MEM_RELEASE__*/', 'mem-release.js'), ('/*__ELEC_BUFFERS__*/', 'elec-buffers.js')]
+        ('/*__DSPX__*/', 'elec-dsp-extra.js'), ('/*__ELEC_ENGINE__*/', 'elec-engine.js'), ('/*__ELEC_SYNTH__*/', 'elec-synth.js'), ('/*__ELEC_UI__*/', 'elec-ui.js'), ('/*__DTA25__*/', 'dta25.js'), ('/*__MEM_RELEASE__*/', 'mem-release.js'), ('/*__ELEC_BUFFERS__*/', 'elec-buffers.js'), ('/*__TOPBAR_252__*/', 'topbar252.js')]
 for ph, f in subs:
     assert t.count(ph) == 1, ph
     src = R(f)

@@ -602,7 +602,7 @@ header .hpop-menu button:hover{background:#eef3f8}
 <script id="elec-ui">
 /*__ELEC_UI__*/
 </script>
-<script>window.APP_VERSION = '2.5.1'; window.PAGE_NAMES = { 1: 'In-Cylinder Pressure', 2: 'CKP CMP Firing', 3: '8 Channel Scope', 4: 'Power Stroke Diesel', 5: 'Ford IDS', 6: 'CAN Analysis', 7: 'CSV Viewer', 8: 'Ignition Analysis', 9: 'Electronics Analysis' };</script>
+<script>window.APP_VERSION = '2.5.2'; window.PAGE_NAMES = { 1: 'In-Cylinder Pressure', 2: 'CKP CMP Firing', 3: '8 Channel Scope', 4: 'Power Stroke Diesel', 5: 'Ford IDS', 6: 'CAN Analysis', 7: 'CSV Viewer', 8: 'Ignition Analysis', 9: 'Electronics Analysis' };</script>
 <script id="capbar-module">
 /*__CAPBAR__*/
 </script>
@@ -1064,7 +1064,7 @@ header .hpop-menu button:hover{background:#eef3f8}
   /* ======================= TAB SWITCH ======================= */
   $('tabs').addEventListener('click', function (ev) { var t = ev.target.getAttribute('data-tab'); if (t) setTab(+t); });
   function setTab(t) {
-    state.tab = t; Array.prototype.forEach.call($('tabs').children, function (b) { b.classList.toggle('on', +b.getAttribute('data-tab') === t); });
+    state.tab = t; Array.prototype.forEach.call($('tabs').querySelectorAll('button[data-tab]'), function (b) { b.classList.toggle('on', +b.getAttribute('data-tab') === t); }); /* 2.5.2: pages 6-9 sit inside the Other Tools menu */
     [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (k) { $('tab' + k).classList.toggle('hide', t !== k); $('t' + k + 'Actions').classList.toggle('hide', t !== k); });
     document.title = PAGE_NAMES[t] + ' · Diagnostic Tool Analyzer';
     if (t === 1) Object.keys(P).forEach(function (k) { P[k].draw(); }); else if (t === 2) K.redraw(); else if (t === 3) { if (window.__W && window.__W.caps.length) window.__W.rebuild(); } else if (t === 5) { if (window.__F) window.__F.render(); } else if (t === 6) { if (window.__C6) window.__C6.render(); } else if (t === 7) { if (window.__V) window.__V.redraw(); } else if (t === 8 || t === 9) { if (window.DTA25) window.DTA25.shown(t); } else if (window.__T4) Object.keys(window.__T4.plots).forEach(function (k) { window.__T4.plots[k].draw(); });
@@ -1421,6 +1421,7 @@ header .hpop-menu button:hover{background:#eef3f8}
   window.__icpState = state; window.__P = P; window.__T1S = T1S;
 /*__MEM_RELEASE__*/
 /*__ELEC_BUFFERS__*/
+/*__TOPBAR_252__*/
 })();
 </script>
 <script id="card-collapse">
