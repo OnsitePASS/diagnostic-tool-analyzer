@@ -75,7 +75,7 @@
       $(P + '_reset').onclick = function () { st.off = st.off.map(function () { return 0; }); render(true); };
       $(P + '_all').onclick = function () { st.vis = st.vis.map(function () { return true; }); render(true); };
       $(P + '_ch').addEventListener('change', function (ev) { var i = ev.target.getAttribute('data-rsch'); if (i === null) return; st.vis[+i] = ev.target.checked; render(true); });
-      var api = { host: host, plot: plot, state: st, isOn: function () { return st.on; }, set: set, render: render, refresh: function () { if (st.on && (o.getCap ? o.getCap() : null) !== st.cap) render(false); } };
+      var api = { host: host, plot: plot, state: st, drop: function () { /* 2.5.2: page cleared: let go of the capture, pyramids and the plot data */ st.cap = null; st.vis = []; st.off = []; st.pyr = []; st.rng = []; plot.data = null; if ('_f' in plot) plot._f = null; if (st.on) { try { render(false); } catch (e) { } } }, isOn: function () { return st.on; }, set: set, render: render, refresh: function () { if (st.on && (o.getCap ? o.getCap() : null) !== st.cap) render(false); } };
       return api;
     }
     return { attach: attach, enableDrag: enableDrag, valAt: valAt };
