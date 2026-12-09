@@ -20,6 +20,14 @@
       '<div class="row"><label>Name</label><input id="f_engName" style="width:130px"><button type="button" id="f_engAdd">Add calculation lane</button></div></div></div>';
     var ids = function () { var s = F.sessions[F.active]; return s ? s.pids : []; };
     function pidUnit(p) { try { return F.uf(p).unit || ''; } catch (e) { return p.unit || ''; } }
+    /* The unit a chosen PID is in. If the file's unit is one this input understands, it is used as is (the page already converts metric / US display units).
+       Otherwise the user has to say what the PID is in: o.punit holds that, o.pidFit says which case we are in. */
+    function pidByIdx(id) { var l = ids(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+    function pidUnitNote(o, meta) {
+      var q = pidByIdx(o.pid); if (!q) return; var u = pidUnit(q); o.pidFit = X.canUse(meta.dim, u); o.fileUnit = u;
+      if (o.pidFit) { if (o.punit && !X.canUse(meta.dim, o.punit)) o.punit = ''; if (!o.punit) o.punit = u; }
+      else { o.punit = meta.unit; o.tag = (o.tag ? o.tag + ' \u2014 ' : '') + 'the file gives ' + (u ? '"' + u + '"' : 'no unit') + ' for this PID; assumed ' + (meta.unit || 'a plain number') + ' \u2014 change the unit if that is wrong'; }
+    }
     function vehDisp() {
       var V = window.DTAVeh, r = V ? V.get(5) : {}, vh = V && V.veh ? V.veh(5) : {}, m;
       if (r && +r.dispL > 0) return { v: +r.dispL, tag: 'from the vehicle record' };
@@ -29,16 +37,25 @@
     }
     function vehCyl() { var V = window.DTAVeh, r = V ? V.get(5) : {}; return r && +r.cyl > 0 ? { v: +r.cyl, tag: 'from the vehicle record' } : null; }
     function seed(k) {
-      var meta = X.INPUTS[k], list = ids().map(function (p) { return p.id; }), sug = meta.manualOnly ? null : X.suggest(k, list), o = { mode: sug ? 'pid' : 'man', pid: sug || '', value: '', unit: meta.unit, tag: '' };
-      if (sug) o.tag = 'suggested from the PID name';
+      var meta = X.INPUTS[k], sug = meta.manualOnly ? null : X.suggest(k, null, ids()), o = { mode: sug ? 'pid' : 'man', pid: sug || '', value: '', unit: meta.unit, tag: '' };
+      if (sug) { o.tag = 'suggested from the PID name'; pidUnitNote(o, meta); }
       else if (k === 'DISP') { var d = vehDisp(); if (d) { o.value = d.v; o.tag = d.tag; } else o.tag = 'type the engine size'; }
       else if (k === 'CYL') { var c = vehCyl(); if (c) { o.value = c.v; o.tag = c.tag; } else o.tag = 'type the number of cylinders'; }
       else if (meta.fuelKey) { o.value = X.FUELS[E.fuel][meta.fuelKey]; o.tag = 'assumed: ' + X.FUELS[E.fuel].label.toLowerCase() + ' (change Fuel above)'; o.assumed = true; }
       else if (meta.def != null) { o.value = meta.def; o.tag = 'assumed: ' + meta.defNote; o.assumed = true; }
       else if (k === 'PEAK') o.tag = 'type it, or use the highest MAF in this recording';
+      else if (!meta.manualOnly) o.tag = 'no PID in this recording looks like ' + meta.label.toLowerCase() + ' \u2014 pick any PID from the list, or type a value (to get this PID next time, add it to the IDS datalogger PID list)';
       return o;
     }
     function keysNow() { var p = X.preset(E.key); return p ? X.inputsOf(p, { peakMode: E.peakMode }) : []; }
+    /* Every PID of the recording is offered for an input that can come from a PID: the likely ones first (by name), then the other PIDs whose unit fits,
+       then the rest (their unit is not recognised, so the user says what it is). */
+    function pidSelect(k, meta, o, pl) {
+      var c = X.candidates(k, pl, pidUnit), good = c.filter(function (x) { return x.score > 0; }), fit = c.filter(function (x) { return x.score <= 0 && x.fits; }), rest = c.filter(function (x) { return x.score <= 0 && !x.fits; });
+      function opt(x) { var nm = x.p.longName && x.p.longName !== x.p.id ? ' \u2014 ' + x.p.longName.slice(0, 44) : ''; return '<option value="' + esc(x.p.id) + '"' + (o.mode === 'pid' && o.pid === x.p.id ? ' selected' : '') + '>PID ' + esc(x.p.id) + ' (' + esc(x.unit || 'no unit') + ')' + esc(nm) + '</option>'; }
+      function grp(label, a) { return a.length ? '<optgroup label="' + esc(label) + '">' + a.map(opt).join('') + '</optgroup>' : ''; }
+      return '<select data-es="' + k + '" style="max-width:300px"><option value="">Manual value</option>' + grp('Suggested for ' + meta.label.toLowerCase(), good) + grp('Other PIDs with a matching unit', fit) + grp('All other PIDs (you say what unit it is in)', rest) + '</select>';
+    }
     function render() {
       var p = X.preset(E.key); $('f_engBody').classList.toggle('hide', !p); if (!p) return;
       $('f_engWords').textContent = p.words; $('f_engMath').textContent = p.math;
@@ -49,9 +66,8 @@
       var pl = ids();
       $('f_engInputs').innerHTML = keysNow().map(function (k) {
         var meta = X.INPUTS[k], o = E.inp[k] || (E.inp[k] = seed(k));
-        var src = meta.manualOnly ? '<span class="hint">manual value</span>' :
-          '<select data-es="' + k + '" style="max-width:220px"><option value="">Manual value</option>' + pl.filter(function (q) { return X.canUse(meta.dim, pidUnit(q)); }).map(function (q) { return '<option value="' + esc(q.id) + '"' + (o.mode === 'pid' && o.pid === q.id ? ' selected' : '') + '>PID ' + esc(q.id) + ' (' + esc(pidUnit(q)) + ')</option>'; }).join('') + '</select>';
-        var man = o.mode === 'man' ? '<input type="number" step="any" data-ev="' + k + '" value="' + esc(o.value) + '" style="width:80px">' + (meta.units.length > 1 ? '<select data-eu="' + k + '">' + meta.units.map(function (u) { return '<option' + (u === o.unit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' : '<span class="hint">' + esc(meta.units[0]) + '</span>') : '';
+        var src = meta.manualOnly ? '<span class="hint">manual value</span>' : pidSelect(k, meta, o, pl);
+        var man = o.mode === 'man' ? '<input type="number" step="any" data-ev="' + k + '" value="' + esc(o.value) + '" style="width:80px">' + (meta.units.length > 1 ? '<select data-eu="' + k + '">' + meta.units.map(function (u) { return '<option' + (u === o.unit ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select>' : '<span class="hint">' + esc(meta.units[0]) + '</span>') : (o.mode === 'pid' && o.pidFit === false ? '<label class="hint">PID values are in <select data-pu="' + k + '">' + meta.units.map(function (u) { return '<option value="' + esc(u) + '"' + (u === o.punit ? ' selected' : '') + '>' + esc(u || 'plain number') + '</option>'; }).join('') + '</select></label>' : '');
         var peakBtn = k === 'PEAK' && o.mode === 'man' ? '<button type="button" id="f_engMaxMaf" title="Fill in the highest MAF reading in this recording">Use highest MAF in recording</button>' : '';
         return '<div class="f-engin" data-ek="' + k + '" style="margin-top:6px"><div style="font-size:12px;font-weight:600">' + esc(meta.label) + '</div><div class="row" style="gap:4px">' + src + man + peakBtn + '</div><div class="hint ' + (o.assumed && o.mode === 'man' ? 'flag' : '') + '" data-et="' + k + '" style="font-size:11px">' + esc(o.mode === 'pid' ? (o.tag || 'from the recording') : o.tag) + '</div></div>';
       }).join('');
@@ -64,8 +80,9 @@
     $('f_engName').addEventListener('input', function () { this.setAttribute('data-auto', '0'); });
     $('f_engInputs').addEventListener('change', function (ev) {
       var t = ev.target, k;
-      if ((k = t.getAttribute('data-es'))) { var o = E.inp[k]; if (t.value) { o.mode = 'pid'; o.pid = t.value; o.tag = 'from the recording (changes over time)'; } else { var sd = seed(k); o.mode = 'man'; o.pid = ''; if (o.value === '' || o.value == null) { o.value = sd.mode === 'man' ? sd.value : ''; o.tag = sd.mode === 'man' ? sd.tag : ''; o.assumed = sd.assumed; } if (!o.tag) o.tag = 'typed value'; if (o.value === '' && X.INPUTS[k].def != null) { o.value = X.INPUTS[k].def; o.tag = 'assumed: ' + X.INPUTS[k].defNote; o.assumed = true; } } render(); }
+      if ((k = t.getAttribute('data-es'))) { var o = E.inp[k]; if (t.value) { o.mode = 'pid'; o.pid = t.value; o.punit = ''; o.tag = 'from the recording (changes over time)'; pidUnitNote(o, X.INPUTS[k]); } else { var sd = seed(k); o.mode = 'man'; o.pid = ''; if (o.value === '' || o.value == null) { o.value = sd.mode === 'man' ? sd.value : ''; o.tag = sd.mode === 'man' ? sd.tag : ''; o.assumed = sd.assumed; } if (!o.tag) o.tag = 'typed value'; if (o.value === '' && X.INPUTS[k].def != null) { o.value = X.INPUTS[k].def; o.tag = 'assumed: ' + X.INPUTS[k].defNote; o.assumed = true; } } render(); }
       else if ((k = t.getAttribute('data-eu'))) { E.inp[k].unit = t.value; }
+      else if ((k = t.getAttribute('data-pu'))) { E.inp[k].punit = t.value; }
     });
     $('f_engInputs').addEventListener('input', function (ev) { var k = ev.target.getAttribute('data-ev'); if (k) { var o = E.inp[k]; o.value = ev.target.value; o.assumed = false; o.tag = 'typed value (fixed for the whole recording)'; var tg = document.querySelector('[data-et="' + k + '"]'); if (tg) { tg.textContent = o.tag; tg.classList.remove('flag'); } } });
     $('f_engInputs').addEventListener('click', function (ev) {
@@ -73,15 +90,15 @@
       var a = F.pidSeries(maf.pid); if (!a) return; var list = s.pids.map(function (p) { return p.id; }), ld = ['LOAD', 'LOAD_PCT', 'CALC_LOAD', 'TP_REL', 'TP', 'ETC_ACT'].filter(function (x) { return list.indexOf(x) >= 0; })[0], lv = ld ? F.pidSeries(ld) : null;
       var mx = -Infinity, mxAll = -Infinity; for (var i = 0; i < a.data.length; i++) { var v = a.data[i]; if (!isFinite(v)) continue; if (v > mxAll) mxAll = v; if (lv && lv.data[i] >= 70 && v > mx) mx = v; }
       var hi = isFinite(mx), use = hi ? mx : mxAll; if (!isFinite(use)) return;
-      var o = E.inp.PEAK; o.mode = 'man'; o.value = +use.toFixed(2); o.unit = a.unit; o.assumed = true;
+      var o = E.inp.PEAK; o.mode = 'man'; o.value = +use.toFixed(2); o.unit = (maf.pidFit === false && maf.punit) || a.unit; o.assumed = true;
       o.tag = hi ? 'highest ' + maf.pid + ' in this recording while ' + ld + ' \u2265 70 % \u2014 only true peak airflow if the engine reached wide-open throttle at high RPM' : 'highest ' + maf.pid + ' in this whole recording (no high-load reading found) \u2014 NOT a proven wide-open-throttle peak';
       render();
     });
     function buildDef(out) {
-      var inputs = {}; keysNow().forEach(function (k) { var o = E.inp[k]; inputs[k] = o.mode === 'pid' ? { pid: o.pid } : { value: o.value === '' ? '' : +o.value, unit: o.unit, note: o.tag || '' }; });
+      var inputs = {}; keysNow().forEach(function (k) { var o = E.inp[k]; inputs[k] = o.mode === 'pid' ? (o.pidFit === false && o.punit ? { pid: o.pid, unit: o.punit } : { pid: o.pid }) : { value: o.value === '' ? '' : +o.value, unit: o.unit, note: o.tag || '' }; });
       var d = { type: 'formula', key: E.key, inputs: inputs }; var p = X.preset(E.key); if (p.peakModes) d.peakMode = E.peakMode; if (out) d.out = out; if (p.inputs.indexOf('AFR') >= 0) d.fuel = E.fuel; return d;
     }
-    function describe(d) { return X.preset(d.key).label + ' \u00b7 ' + X.inputsOf(X.preset(d.key), d).map(function (k) { var i = d.inputs[k]; return k + '=' + (i.pid ? i.pid : i.value + (i.unit ? ' ' + i.unit : '') + ' (fixed)'); }).join(', '); }
+    function describe(d) { return X.preset(d.key).label + ' \u00b7 ' + X.inputsOf(X.preset(d.key), d).map(function (k) { var i = d.inputs[k]; return k + '=' + (i.pid ? i.pid + (i.unit ? ' (' + i.unit + ')' : '') : i.value + (i.unit ? ' ' + i.unit : '') + ' (fixed)'); }).join(', '); }
     $('f_engAdd').onclick = function () {
       var p = X.preset(E.key); if (!p || !F.sessions[F.active]) return;
       var outs = p.outs ? p.outs.filter(function (o) { return E.outs[o[0]]; }) : [null]; if (!outs.length) { alert('Tick at least one unit under "Show as".'); return; }

@@ -114,7 +114,36 @@
   function preset(key) { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].key === key) return PRESETS[i]; return null; }
   function inputsOf(p, d) { return p.inputs.filter(function (k) { if (k === 'PEAK') return !d || d.peakMode !== 'disp'; if (k === 'DISP' && p.peakModes) return !!d && d.peakMode === 'disp'; return true; }); }
   function outUnit(p, d) { if (p.outs && d && d.out) { for (var i = 0; i < p.outs.length; i++) if (p.outs[i][0] === d.out) return p.outs[i][1]; } return p.unit; }
-  function suggest(key, ids) { var s = INPUTS[key] && INPUTS[key].suggest; if (!s) return null; var o = s.split('|'); for (var i = 0; i < o.length; i++) if (ids.indexOf(o[i]) >= 0) return o[i]; return null; }
+  /* Name patterns (on the mnemonic and the long name) that mark a PID as a likely source for an input. Voltages, frequencies, faults
+     and status flags are excluded. Lambda and Peak airflow are never picked by name (commanded vs measured lambda, and peak airflow is a choice): "MAF_V" is the sensor voltage, not the airflow. */
+  var NAME = {
+    MAF:  { yes: /(^|[^A-Z])MAF([^A-Z]|$)|MASS[ _-]*AIR[ _-]*FLOW|AIR[ _-]*MASS[ _-]*FLOW|AIR[ _-]*FLOW[ _-]*RATE/i, no: /VOLT|(^|_)V($|_)|FREQ|FAIL|FAULT|ERR|STAT|TEST|DTC|CIRCUIT|LEARN|ADAPT|FILTER/i },
+    RPM:  { yes: /(^|_)RPM($|_)|ENGINE[ _-]*(SPEED|REVOLUTIONS)/i, no: /TURBINE|(^|_)(TSS|OSS|ISS)|DESIRED|TARGET|GOV|LIMIT/i },
+    BARO: { yes: /BARO/i, no: /FAIL|FAULT|ERR|STAT|TEST/i },
+    TEMP: { yes: /(^|_)(AAT|IAT|ACT)\d*($|_)|AMBIENT[ _-]*AIR[ _-]*TEMP|INTAKE[ _-]*AIR[ _-]*TEMP/i, no: /FAIL|FAULT|ERR|STAT|TEST/i }
+  };
+  /* How well a PID suits an input: 100-n = it is the n-th mnemonic in the preferred list, 50 = its name looks right, 0 = no hint.
+     p = { id, mnemonic, longName, unit } (a PID object from the recording; only the name fields are used). */
+  function rank(key, p) {
+    var m = INPUTS[key]; if (!m || m.manualOnly) return 0;
+    var list = (m.suggest || '').split('|'), at = list.indexOf(p.id); if (at >= 0) return 100 - at;
+    var r = NAME[key]; if (!r) return 0;
+    var s = (p.mnemonic || p.id || '') + ' ' + (p.longName || '');
+    return r.yes.test(s) && !r.no.test(s) && p.unit !== 'V' ? 50 : 0;
+  }
+  /* Every PID of the recording, best match first (ties keep the recording's order). Each entry: { p, score, fits } where fits = the
+     PID's unit is one this input understands. unitOf(p) gives the unit the page shows for the PID. */
+  function candidates(key, pids, unitOf) {
+    var m = INPUTS[key], out = [];
+    if (!m || m.manualOnly) return out;
+    (pids || []).forEach(function (p, i) { var u = unitOf ? unitOf(p) : (p.unit || ''); out.push({ p: p, i: i, score: rank(key, p), unit: u, fits: canUse(m.dim, u) }); });
+    out.sort(function (a, b) { return (b.score - a.score) || ((b.fits ? 1 : 0) - (a.fits ? 1 : 0)) || (a.i - b.i); });
+    return out;
+  }
+  /* The PID to pre-select. With the PID objects it also finds name matches (MAF-like names); with only the id list it keeps the old rule. */
+  function suggest(key, ids, pids) {
+    if (pids) { var c = candidates(key, pids); return c.length && c[0].score > 0 ? c[0].p.id : null; }
+    var s = INPUTS[key] && INPUTS[key].suggest; if (!s) return null; var o = s.split('|'); for (var i = 0; i < o.length; i++) if (ids.indexOf(o[i]) >= 0) return o[i]; return null; }
   function pidsUsed(d) { var o = []; for (var k in (d.inputs || {})) if (d.inputs[k] && d.inputs[k].pid) o.push(d.inputs[k].pid); return o; }
   /* evaluate. series(id) -> {data: ArrayLike, unit}. n = grid length. Returns Float64Array (NaN where undefined: RPM 0, missing sample) */
   function evaluate(d, series, n) {
@@ -123,7 +152,7 @@
     keys.forEach(function (k) {
       var inp = (d.inputs || {})[k], meta = INPUTS[k];
       if (!inp) throw new Error(meta.label + ': choose a PID or type a value');
-      if (inp.pid) { if (meta.manualOnly) throw new Error(meta.label + ' must be typed in (manual)'); var s = series(inp.pid); if (!s || !s.data) throw new Error(meta.label + ': PID ' + inp.pid + ' is not in this recording'); var u = s.unit || '';
+      if (inp.pid) { if (meta.manualOnly) throw new Error(meta.label + ' must be typed in (manual)'); var s = series(inp.pid); if (!s || !s.data) throw new Error(meta.label + ': PID ' + inp.pid + ' is not in this recording'); var u = inp.unit || s.unit || '';   /* inp.unit = the unit the user said this PID is in (when the file gives none, or a wrong one) */
         if (!canUse(meta.dim, u)) throw new Error(meta.label + ': PID ' + inp.pid + ' is in "' + (u || 'no unit') + '", which is not ' + DIMNAME[meta.dim]);
         var arr = s.data; get[k] = function (i) { return toSI(meta.dim, u, arr[i]); };
       } else {
@@ -144,6 +173,6 @@
   function calc(key, vals, opt) { var d = { type: 'formula', key: key, inputs: {}, peakMode: opt && opt.peakMode, out: opt && opt.out }; for (var k in vals) d.inputs[k] = typeof vals[k] === 'object' ? vals[k] : { value: vals[k], unit: INPUTS[k].unit }; return evaluate(d, function () { return null; }, 1)[0]; }
   /* "Engine size" token in a Ford IDS file name, e.g. "...~P473~6.2L~FILE_125839~..." -> 6.2 */
   function dispFromName(name) { var m = /~(\d{1,2}(?:\.\d)?)L~/i.exec(String(name || '')); return m ? +m[1] : null; }
-  var API = { R_AIR: R_AIR, RHO_STP: RHO_STP, P_STP: P_STP, GAL_L: GAL_L, UNITS: UNITS, FUELS: FUELS, INPUTS: INPUTS, PRESETS: PRESETS, SRC: SRC, preset: preset, inputsOf: inputsOf, outUnit: outUnit, suggest: suggest, toSI: toSI, canUse: canUse, evaluate: evaluate, calc: calc, pidsUsed: pidsUsed, dispFromName: dispFromName };
+  var API = { R_AIR: R_AIR, RHO_STP: RHO_STP, P_STP: P_STP, GAL_L: GAL_L, UNITS: UNITS, FUELS: FUELS, INPUTS: INPUTS, PRESETS: PRESETS, SRC: SRC, preset: preset, inputsOf: inputsOf, outUnit: outUnit, suggest: suggest, rank: rank, candidates: candidates, toSI: toSI, canUse: canUse, evaluate: evaluate, calc: calc, pidsUsed: pidsUsed, dispFromName: dispFromName };
   root.IDSF = API; if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : this);
