@@ -155,7 +155,7 @@ with sync_playwright() as p:
     chk('23 Tab 5: ∫ dt routes through expr integ(...) → INT_MAF', mm and mm[1] == 'expr' and mm[2] == 'integ(MAF)' and mm[3] == '∫MAF dt', mm)
 
     # ================= Item 31: Tab 6 CAN =================
-    pg.click('#tabs button[data-tab="6"]'); pg.wait_for_timeout(100)
+    pg.click('#dtaOtherBtn'); pg.click('#tabs button[data-tab="6"]'); pg.wait_for_timeout(100)
     fin = 'c_fileIn'
     pg.set_input_files('#' + fin, CS + 'picoscope_j1939_split_ascii.csv'); pg.wait_for_timeout(1500)
     bt = js("document.getElementById('tab6').innerText")
