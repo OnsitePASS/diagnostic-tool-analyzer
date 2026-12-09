@@ -77,9 +77,9 @@ with sync_playwright() as p:
     pg.locator('#k_stack canvas').first.scroll_into_view_if_needed(); bx=pg.locator('#k_stack canvas').first.bounding_box(); pg.mouse.move(bx['x']+bx['width']*0.5,bx['y']+60); pg.mouse.move(bx['x']+bx['width']*0.51,bx['y']+61)
     print('T2 TIP:', pg.evaluate("document.getElementById('tip').textContent").replace('\n',' | '))
     pg.mouse.move(0,0); pg.evaluate("window.scrollTo(0,0)")
-    with pg.expect_download() as dl: pg.click('#k_btnTeeth')
+    with pg.expect_download() as dl: pg.evaluate("document.getElementById('k_btnTeeth').click()")
     dl.value.save_as('/tmp/icptest/teeth.csv')
-    with pg.expect_download() as dl: pg.click('#k_btnCsv')
+    with pg.expect_download() as dl: pg.evaluate("document.getElementById('k_btnCsv').click()")
     dl.value.save_as('/tmp/icptest/summary2.csv')
     pg.screenshot(path='preview-tab2-ckp-cmp.png', full_page=True)
     # KG overlay using the same capture's exported cam table
