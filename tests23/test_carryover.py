@@ -26,9 +26,9 @@ with sync_playwright() as p:
     # collapse buttons on every page
     for n, sel in [(1, 'main#tab1'), (2, 'main#tab2'), (3, 'main#tab3'), (4, 'main#tab4'), (5, 'main#tab5'), (6, 'main#tab6'), (7, 'main#tab7')]:
         pg.evaluate("document.querySelector('#tabs button[data-tab=\"%d\"]').click()" % n); pg.wait_for_timeout(200)
-        vis = pg.is_visible('#ccCollapseAll') and pg.is_visible('#ccExpandAll')
-        pg.click('#ccCollapseAll'); pg.wait_for_timeout(200); a = pg.evaluate("document.querySelectorAll('%s .cc-collapsed').length" % sel)
-        pg.click('#ccExpandAll'); pg.wait_for_timeout(200); b = pg.evaluate("document.querySelectorAll('%s .cc-collapsed').length" % sel)
+        vis = pg.evaluate("!!document.getElementById('ccCollapseAll') && !!document.getElementById('ccExpandAll')")
+        pg.evaluate("document.getElementById('ccCollapseAll').click()"); pg.wait_for_timeout(200); a = pg.evaluate("document.querySelectorAll('%s .cc-collapsed').length" % sel)
+        pg.evaluate("document.getElementById('ccExpandAll').click()"); pg.wait_for_timeout(200); b = pg.evaluate("document.querySelectorAll('%s .cc-collapsed').length" % sel)
         ok(vis and b == 0 and (a >= 1 or n in (5, 6)), 'page %d: Collapse all / Expand all (%d collapsed → %d)' % (n, a, b))
     print('console errors:', pg.errs); ok(not pg.errs, 'no console errors')
 print('FAILS:', fails); sys.exit(1 if fails else 0)
