@@ -1,0 +1,8 @@
+# Diagnostic Tool Analyzer 2.5.0-pre - stable desktop download links (STAGED, NOT DEPLOYED)
+# Copy this file to /workspace/onsitepass-tools-deploy/_redirects (site root) when deploying.
+# For the next release, change only the two targets below; the app keeps using the same two URLs.
+# (The 2.4.0 version of this file is saved at /workspace/dta-2.5/baseline-2.4.0/_redirects-2.4.0)
+# Mac: single file (Apple silicon .tar.xz) in My Drive, next to the 2.4.0 build
+/scope/download/mac      https://drive.google.com/file/d/1i1cRirDbc6w90-PYtOKhbSjfEi_h10ak/view?usp=drivesdk   302
+# Windows: portable exe is 110 MB, so it stays split; this Drive folder holds DTA-Win-part00.bin, DTA-Win-part01.bin and Join-Diagnostic-Tool-Analyzer.bat
+/scope/download/windows  https://drive.google.com/drive/folders/1KZyFwgA9XhIc5BygJtOuNVTp2KapQiAC             302
